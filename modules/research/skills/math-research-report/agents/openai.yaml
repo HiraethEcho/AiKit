@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Research Report"
+  short_description: "Prepare theorem handouts and matching proof sketches"
+  default_prompt: "Use $math-research-report to prepare a concise advisor handout from my selected results and check the compiled PDF."
