@@ -7,10 +7,11 @@
 
 import type { ExtensionAPI, ExtensionContext, ToolInfo } from "@earendil-works/pi-coding-agent";
 import { getSettingsListTheme } from "@earendil-works/pi-coding-agent";
-import { Container, type SettingItem, SettingsList } from "@earendil-works/pi-tui";
+import { Container, type SettingItem, SettingsList, truncateToWidth } from "@earendil-works/pi-tui";
 
 interface ToolsState {
 	enabledTools: string[];
+	knownTools?: string[];
 }
 
 export default function registerTools(pi: ExtensionAPI) {
@@ -20,6 +21,7 @@ export default function registerTools(pi: ExtensionAPI) {
 	function persistState() {
 		pi.appendEntry<ToolsState>("tools-config", {
 			enabledTools: Array.from(enabledTools),
+			knownTools: allTools.map(t => t.name),
 		});
 	}
 
@@ -30,20 +32,25 @@ export default function registerTools(pi: ExtensionAPI) {
 	function restoreFromBranch(ctx: ExtensionContext) {
 		allTools = pi.getAllTools();
 		const branchEntries = ctx.sessionManager?.getBranch?.() ?? [];
-		let savedTools: string[] | undefined;
+		let saved: ToolsState | undefined;
 
 		for (const entry of branchEntries) {
 			if (entry.type === "custom" && entry.customType === "tools-config") {
 				const data = entry.data as ToolsState | undefined;
-				if (data?.enabledTools) {
-					savedTools = data.enabledTools;
-				}
+				if (Array.isArray(data?.enabledTools)) saved = data;
 			}
 		}
 
-		if (savedTools) {
-			const allToolNames = allTools.map((t) => t.name);
-			enabledTools = new Set(savedTools.filter((t: string) => allToolNames.includes(t)));
+		if (saved) {
+			const available = new Set(allTools.filter(t => t.exposure !== "hidden").map(t => t.name));
+			enabledTools = new Set(saved.enabledTools.filter(t => available.has(t)));
+			// A saved selection predates tools registered by a later SDK or extension.
+			if (Array.isArray(saved.knownTools)) {
+				const known = new Set(saved.knownTools);
+				for (const name of pi.getActiveTools()) {
+					if (!known.has(name) && available.has(name)) enabledTools.add(name);
+				}
+			}
 			applyTools();
 		} else {
 			enabledTools = new Set(pi.getActiveTools());
@@ -51,7 +58,7 @@ export default function registerTools(pi: ExtensionAPI) {
 	}
 
 	pi.registerCommand("tools", {
-		description: "Enable/disable tools",
+		description: "Select model tools and inspect Codemode exposure",
 		handler: async (_args, ctx) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("/tools requires TUI mode", "error");
@@ -59,19 +66,29 @@ export default function registerTools(pi: ExtensionAPI) {
 			}
 
 			allTools = pi.getAllTools();
+			enabledTools = new Set(pi.getActiveTools());
+			const visible = allTools.filter(tool => tool.exposure !== "hidden");
+			if (!visible.length) return ctx.ui.notify("No selectable tools", "info");
 
 			await ctx.ui.custom((tui, theme, _kb, done) => {
-				const items: SettingItem[] = allTools.map((tool) => ({
-					id: tool.name,
-					label: tool.name,
-					currentValue: enabledTools.has(tool.name) ? "enabled" : "disabled",
-					values: ["enabled", "disabled"],
-				}));
+				const items: SettingItem[] = visible.map(tool => {
+					const indirect = tool.exposure === "deferred" || tool.exposure === "codemode";
+					const values = ["active", indirect ? "Codemode only" : "inactive"];
+					return {
+						id: tool.name,
+						label: tool.name + " · " + tool.exposure,
+						currentValue: values[enabledTools.has(tool.name) ? 0 : 1],
+						values,
+					};
+				});
 
 				const container = new Container();
 				container.addChild(
 					new (class {
-						render(_width: number) { return [theme.fg("accent", theme.bold("Tool Configuration")), ""]; }
+						render(width: number) {
+							const title = "Model tools · inactive does not revoke Codemode access";
+							return [truncateToWidth(theme.fg("accent", theme.bold(title)), width), ""];
+						}
 						invalidate() {}
 					})(),
 				);
@@ -81,7 +98,8 @@ export default function registerTools(pi: ExtensionAPI) {
 					Math.min(items.length + 2, 15),
 					getSettingsListTheme(),
 					(id, newValue) => {
-						if (newValue === "enabled") enabledTools.add(id);
+						enabledTools = new Set(pi.getActiveTools());
+						if (newValue === "active") enabledTools.add(id);
 						else enabledTools.delete(id);
 						applyTools();
 						persistState();

@@ -26,7 +26,6 @@ export interface PiToolkitConfig {
 	terse: TerseLevel;
 	"pi-doc": boolean;
 	"cmds": boolean;
-	"safe-bash": boolean;
 	agent: Record<string, RoleEntry>;
 	defaultRole?: string;
 }
@@ -37,7 +36,6 @@ const DEFAULTS: PiToolkitConfig = {
 	terse: "normal",
 	"pi-doc": false,
 	cmds: false,
-	"safe-bash": true,
 	agent: {},
 };
 

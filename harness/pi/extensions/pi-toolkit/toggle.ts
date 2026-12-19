@@ -32,7 +32,7 @@ export interface ToggleHandle {
 
 export function registerToggle(pi: ExtensionAPI, spec: ToggleSpec, initialEnabled?: boolean): ToggleHandle {
   let enabled = initialEnabled ?? spec.defaultEnabled;
-  let activeUi: any = null;
+  let activeUi: ExtensionContext["ui"] | null = null;
   const isActive = spec.isActive ?? ((e: boolean) => e);
 
   function updateStatus() {
@@ -45,6 +45,7 @@ export function registerToggle(pi: ExtensionAPI, spec: ToggleSpec, initialEnable
   }
 
   function restoreFromBranch(ctx: ExtensionContext) {
+    enabled = initialEnabled ?? spec.defaultEnabled;
     const branchEntries = ctx.sessionManager?.getBranch?.() ?? [];
     for (const entry of branchEntries) {
       if (entry.type === "custom" && entry.customType === spec.configKey) {
@@ -87,7 +88,7 @@ export function registerToggle(pi: ExtensionAPI, spec: ToggleSpec, initialEnable
     updateStatus();
   });
 
-  pi.on("session_tree", async (_e, ctx) => { restoreFromBranch(ctx); });
+  pi.on("session_tree", async (_e, ctx) => { restoreFromBranch(ctx); updateStatus(); });
 
   return { isEnabled: () => enabled, refreshStatus: updateStatus };
 }

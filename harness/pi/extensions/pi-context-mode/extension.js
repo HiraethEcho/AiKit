@@ -525,7 +525,6 @@ export default function piExtension(pi) {
         }
     });
     // ── 4. before_agent_start — Routing + active_memory + resume injection ─
-    // Uses cave.ts pattern: return { systemPrompt } from before_agent_start directly.
     pi.on("before_agent_start", async (event, ctx) => {
         try {
             // Lazily start and await the MCP bridge only when Pi is about to
@@ -610,39 +609,17 @@ export default function piExtension(pi) {
                 parts.push(resume.snapshot);
                 db.markResumeConsumed(_sessionId);
             }
-            // Inject via systemPrompt (cave.ts pattern).
-            const existingPrompt = String(event?.systemPrompt ?? "");
-            const combined = parts.length > 0
-                ? parts.join("\n\n") + (existingPrompt ? "\n\n" + existingPrompt : "")
-                : existingPrompt;
-            return { systemPrompt: combined };
+            if (parts.length) event.systemPromptOptions.sections.context_mode = parts.join("\n\n");
         }
         catch {
             // best effort — never break agent start
         }
     });
-    // ── 4b. before_provider_response — capture response metadata ───
-    // Pi-2: Register the missing event so providers can record latency,
-    // model, and token usage when Pi exposes them. Best-effort only;
-    // the handler must never throw or modify the response.
-    pi.on("before_provider_response", (event) => {
+    // Record status only. Headers can contain credentials; turn_end captures usage.
+    pi.on("after_provider_response", (event) => {
         try {
-            if (!_sessionId)
-                return;
-            const meta = {
-                model: event?.model ?? event?.providerModel,
-                provider: event?.provider,
-                latencyMs: event?.latencyMs ?? event?.latency,
-                tokens: event?.usage ?? event?.tokens,
-            };
-            // Skip when Pi gives us nothing useful — avoids noise in the DB.
-            if (meta.model == null &&
-                meta.provider == null &&
-                meta.latencyMs == null &&
-                meta.tokens == null) {
-                return;
-            }
-            const data = JSON.stringify(meta);
+            if (!_sessionId) return;
+            const data = JSON.stringify({ status: event.status });
             db.insertEvent(_sessionId, {
                 type: "provider_response",
                 category: "pi",

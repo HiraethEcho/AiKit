@@ -4,8 +4,6 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { registerToggle } from "./toggle.ts";
 
 const PI_DOCS_ICON = "\u{F02D}";
-const PI_DOCS_REGEX =
-  /\nPi documentation \(read only when the user asks about pi itself[^\n]*\n(?:- [^\n]*\n)*- [^\n]*/;
 
 export default function registerPiDocs(pi: ExtensionAPI, initialEnabled?: boolean) {
   const t = registerToggle(pi, {
@@ -21,8 +19,9 @@ export default function registerPiDocs(pi: ExtensionAPI, initialEnabled?: boolea
 
   // ── System prompt injection ───────────────────────────────────────
   pi.on("before_agent_start", async (event) => {
-    const prompt = event.systemPrompt ?? "";
-    if (t.isEnabled()) return { ...event, systemPrompt: prompt };
-    return { ...event, systemPrompt: prompt.replace(PI_DOCS_REGEX, "") };
+    // Pi ignores empty strings when overriding its built-in docs section.
+    if (!t.isEnabled() && !event.systemPromptOptions.customPrompt) {
+      event.systemPromptOptions.sections.docs = " ";
+    }
   });
 }

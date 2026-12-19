@@ -142,6 +142,7 @@ export function parseLocator(raw) {
   return { source: "file", locator: str };
 }
 
+/** @returns {BoardItem} */
 export function makeItem(source, locator, label, contentSnapshot) {
   return {
     id: makeId("item"),
@@ -224,6 +225,7 @@ export function normalizeState(raw) {
   };
 }
 
+/** @returns {BoardState} */
 export function createEmptyState() {
   return { version: BOARD_VERSION, items: [], annotations: [], appendix: "" };
 }

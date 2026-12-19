@@ -232,13 +232,13 @@ function activityRows(s: PaneSnapshot, cw: number, pal: ReturnType<typeof palett
       rows.push(pal.paint(sumRole, label+" · "+ra.phase+" "+runDur));
     }
     // Active tools
-    const sortedActive = Array.from(ra.activeTools).sort(function(a: any, b: any) { return a[1].startedAt - b[1].startedAt || 0; });
+    const sortedActive = [...ra.activeTools].sort((a, b) => a.startedAt - b.startedAt);
     for (let ai=0; ai<sortedActive.length; ai++) {
-      rows.push(toolActivityRow(sortedActive[ai][1], cw, pal, now));
+      rows.push(toolActivityRow(sortedActive[ai], cw, pal, now));
     }
     // Recent tools (up to 3)
     const activeIds = new Set();
-    for (let ai2=0; ai2<sortedActive.length; ai2++) activeIds.add(sortedActive[ai2][1].id);
+    for (let ai2=0; ai2<sortedActive.length; ai2++) activeIds.add(sortedActive[ai2].id);
     let recentShown = 0;
     for (let ri=0; ri<ra.recentTools.length && recentShown<3; ri++) {
       if (!activeIds.has(ra.recentTools[ri].id)) {
@@ -476,7 +476,7 @@ export function createPaneController(options: PaneControllerOptions): PaneContro
     if (!safely(split.show)) { enabled=false; clear(); safely(split.hide); return; }
     try {
       const pending = options.ctx.ui.custom<void>(
-        function(tui: any, theme: any, _kb: any, done: any) {
+        function(tui, theme, _kb, done) {
           let closed=false; const close=function(){if(closed)return;closed=true;done(undefined);};
           const component = createPaneComponent(
             options.getSnapshot,

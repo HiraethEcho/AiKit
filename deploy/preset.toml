@@ -14,10 +14,37 @@ includes = [
 ]
 
 [[preset]]
+id = "minimal"
+description = "Session handoff and pickup only. No skill or agent pack."
+commands = ["base:handoff", "base:pickup"]
+
+[[preset]]
+id = "coding"
+description = "Daily coding: file-based workflow with project discovery and handoff."
+extends = ["code:base", "code:code"]
+skills = ["base:brainstorm"]
+commands = ["base:handoff", "base:brainstorm", "code:refine", "code:plan"]
+
+[[preset]]
+id = "spec"
+description = "LightSpec workflow with shared progress, archive and recovery commands."
+extends = ["code:base", "spec:default"]
+
+[[preset]]
+id = "research"
+description = "Personal literature survey and research notes."
+extends = ["research:research-loop"]
+
+[[preset]]
+id = "paper"
+description = "Paper drafting, reference checks and review."
+extends = ["paper:full-pipeline", "review:full-review"]
+
+[[preset]]
 id = "full"
 description = "codekit(轻) + speckit(重) 全工作流 — 不含 extra/devkit"
 skills = ["code:pickup", "code:archive", "code:rest", "code:upgrade",
-  "code:app", "code:init", "code:brainstorm", "code:refine", "code:plan", "code:task",
+  "code:app", "code:init", "base:brainstorm", "code:refine", "code:plan", "code:task",
   "spec:app-sdd", "spec:init-sdd", "spec:spec-proposal", "spec:spec-driven-development",
   "spec:planning", "spec:planning-and-task-breakdown", "spec:building", "spec:reviewing",
   "spec:shipping", "spec:knowledge-capture"]

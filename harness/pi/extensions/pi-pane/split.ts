@@ -2,7 +2,7 @@
 // Stripped from pi-atelier: no mouse resize, keyboard resize only.
 
 import { HStack, isViewportTUI, matchesKey } from "@earendil-works/pi-tui";
-import type { OverlayOptions, TUI } from "@earendil-works/pi-tui";
+import type { Component, OverlayOptions, TUI, ViewportTUI } from "@earendil-works/pi-tui";
 
 export const DEFAULT_PANE_WIDTH = 44;
 export const MIN_PANE_WIDTH = 28;
@@ -21,7 +21,7 @@ export interface SplitControllerOptions {
 }
 
 export interface SplitController {
-  attach(tui: TUI, paneComponent?: { render(width: number): string[] }): void;
+  attach(tui: TUI, paneComponent?: Component): void;
   show(): void;
   hide(): void;
   setPaneWidth(width: number): void;
@@ -53,18 +53,17 @@ export function createSplitController(options: SplitControllerOptions = {}): Spl
     maximumPane,
   );
   let tui: TUI | undefined;
-  let originalRender: Function | undefined;
-  let wrappedRender: Function | undefined;
+  let originalRender: TUI["render"] | undefined;
+  let wrappedRender: TUI["render"] | undefined;
   // Fullscreen (alt-screen) layout injection state. In fullscreen mode pi-tui
   // paints via renderLayoutFrame(layoutRoot, w, h) and never calls tui.render,
   // so the render-wrap below cannot reserve width. Instead we wrap the tui's
   // layoutRoot in an HStack [main(grow) | pane(basis)] so the layout engine
   // shrinks the main column (transcript + editor + footer) for real.
   let fsMode = false;
-  let fsRoot: any;
+  let fsRoot: Component | undefined;
   let fsStack: HStack | undefined;
-  let fsPaneEntry: any;
-  let fsComponent: { render(width: number): string[] } | undefined;
+  let fsComponent: Component | undefined;
   let enabled = false;
   let disposed = false;
   let resizing = false;
@@ -75,7 +74,7 @@ export function createSplitController(options: SplitControllerOptions = {}): Spl
   const safely = (action: () => unknown) => {
     try {
       const result = action();
-      if (result && typeof (result as any).then === "function") {
+      if (result instanceof Promise) {
         void Promise.resolve(result).catch(() => undefined);
       }
     } catch {
@@ -110,7 +109,7 @@ export function createSplitController(options: SplitControllerOptions = {}): Spl
 
   const stopResize = (restore: boolean) => {
     if (!resizing && !unsubscribeInput) return;
-    if (restore) paneWidth = resizeStartWidth;
+    if (restore) controller.setPaneWidth(resizeStartWidth);
     syncOverlayWidth();
     const unsubscribe = unsubscribeInput;
     resizing = false;
@@ -130,52 +129,51 @@ export function createSplitController(options: SplitControllerOptions = {}): Spl
     paneWidth = clamp(paneWidth, minimumPane, Math.max(minimumPane, effectiveMax));
   };
 
-  const attachFs = (nextTui: TUI, component?: { render(width: number): string[] }): boolean => {
-    if (!component) return false;
+  // Pi 1.10 has a public setter but no layout-root getter. Read only here.
+  function layoutRoot(target: ViewportTUI): Component | undefined {
+    const root = Reflect.get(target, "layoutRoot");
+    return typeof root?.render === "function" && typeof root.invalidate === "function" ? root : undefined;
+  }
+
+  const attachFs = (target: ViewportTUI, component?: Component) => {
+    const root = layoutRoot(target);
+    if (!component || !root || (fsStack && root !== fsStack)) return;
+    if (!fsStack) fsRoot = root;
+    if (!fsRoot) return;
     fsComponent = component;
-    const root = (nextTui as any).layoutRoot;
-    if (!root || root === fsStack) return !!fsStack;
-    fsRoot = root;
-    fsPaneEntry = {
-      component,
-      basis: effectivePaneWidth((nextTui as any).terminal?.columns) || paneWidth,
-      grow: 0,
-      shrink: 0,
-      minSize: minimumPane,
-      maxSize: maximumPane,
-      visible: (vp: { width: number; height: number }) => vp.width >= minimumMain + minimumPane,
-    };
-    fsStack = new HStack([{ component: root, grow: 1, shrink: 1, minSize: 1 } as any, fsPaneEntry]);
-    (nextTui as any).setLayoutRoot(fsStack);
+    // HStack copies sizing options, so resize by replacing the stack.
+    fsStack = new HStack([
+      { component: fsRoot, grow: 1, shrink: 0, minSize: minimumMain },
+      { component, basis: paneWidth, grow: 0, shrink: 1, minSize: minimumPane,
+        maxSize: maximumPane, visible: vp => visibleAt(vp.width) },
+    ]);
+    target.setLayoutRoot(fsStack);
     fsMode = true;
-    return true;
   };
 
   const detachFs = () => {
     if (!fsMode) return;
-    if (tui && (tui as any).layoutRoot === fsStack) (tui as any).setLayoutRoot(fsRoot);
+    if (tui && isViewportTUI(tui) && layoutRoot(tui) === fsStack) tui.setLayoutRoot(fsRoot);
     fsMode = false;
     fsRoot = undefined;
     fsStack = undefined;
-    fsPaneEntry = undefined;
+    fsComponent = undefined;
   };
 
-  const attach = (nextTui: TUI, paneComponent?: { render(width: number): string[] }) => {
+  const attach = (nextTui: TUI, paneComponent?: Component) => {
     if (disposed) throw new Error("Cannot attach a disposed split pane");
-    if (tui === nextTui) {
-      // Re-show on the same tui: fullscreen layout was restored on hide; re-inject.
-      if (enabled && isViewportTUI(nextTui)) safely(() => attachFs(nextTui, paneComponent));
-      return;
-    }
-    if (tui) throw new Error("Split pane is already attached to another TUI");
+    if (tui && tui !== nextTui) throw new Error("Split pane is already attached to another TUI");
     tui = nextTui;
-    if (isViewportTUI(nextTui) && attachFs(nextTui, paneComponent)) {
+    if (isViewportTUI(nextTui)) {
+      attachFs(nextTui, paneComponent);
       requestRender();
       return;
     }
+    // Inline Pi has no layout root. Reserve columns only while the overlay is visible.
+    if (wrappedRender) return;
     originalRender = nextTui.render;
     const previousRender = nextTui.render;
-    wrappedRender = function (this: any, terminalWidth: number): string[] {
+    wrappedRender = function (terminalWidth: number): readonly string[] {
       reconcileResizeWidth(terminalWidth);
       const reserved = effectivePaneWidth(terminalWidth);
       syncOverlayWidth(terminalWidth);
@@ -207,13 +205,14 @@ export function createSplitController(options: SplitControllerOptions = {}): Spl
     show() {
       if (disposed || enabled) return;
       enabled = true;
-      if (tui && isViewportTUI(tui) && !fsMode && fsComponent) safely(() => attachFs(tui, fsComponent));
       syncOverlayWidth();
       requestRender();
     },
     hide() {
       stopResize(true);
       detachFs();
+      if (tui && originalRender && tui.render === wrappedRender) tui.render = originalRender;
+      wrappedRender = originalRender = undefined;
       if (!enabled) return;
       enabled = false;
       requestRender();
@@ -222,7 +221,7 @@ export function createSplitController(options: SplitControllerOptions = {}): Spl
       const next = clamp(finiteInteger(width, paneWidth), minimumPane, maximumPane);
       if (next === paneWidth) return;
       paneWidth = next;
-      if (fsPaneEntry) fsPaneEntry.basis = next;
+      if (tui && isViewportTUI(tui) && fsMode) attachFs(tui, fsComponent);
       syncOverlayWidth();
       requestRender();
     },

@@ -10,13 +10,11 @@
   "packages": [],
   "skills": [],
   "prompts": [],
-  "mcp": [],
   "steeringMode": "all",
   "treeFilterMode": "no-tools",
   "followUpMode": "all",
   "autocompleteMaxVisible": 7,
   "showCacheMissNotices": true,
-  "defaultProjectTrust": "always",
   "tuiMode": "fullscreen",
   "fullscreenScrollbar": "always",
   "markdown": {

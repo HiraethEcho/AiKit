@@ -2,6 +2,197 @@
 version: "1.0"
 preset:
   -
+    id: "minimal"
+    kit: ""
+    description: "Session handoff and pickup only. No skill or agent pack."
+    kits:
+      []
+
+    skills:
+      []
+
+    agents:
+      []
+
+    commands:
+      - "base:handoff"
+      - "base:pickup"
+
+    mcp:
+      []
+
+
+  -
+    id: "coding"
+    kit: ""
+    description: "Daily coding: file-based workflow with project discovery and handoff."
+    kits:
+      []
+
+    skills:
+      - "base:brainstorm"
+      - "code:pickup"
+      - "code:archive"
+      - "code:rest"
+      - "code:upgrade"
+      - "code:app"
+      - "code:init"
+      - "code:refine"
+      - "code:plan"
+      - "code:task"
+
+    agents:
+      - "code:conductor"
+      - "code:slicer"
+      - "code:maker"
+      - "code:tester"
+      - "code:inspector"
+
+    commands:
+      - "base:handoff"
+      - "base:brainstorm"
+      - "code:refine"
+      - "code:plan"
+      - "code:pickup"
+      - "code:archive"
+      - "code:rest"
+      - "code:upgrade"
+      - "code:init"
+      - "code:task"
+
+    mcp:
+      []
+
+
+  -
+    id: "spec"
+    kit: ""
+    description: "LightSpec workflow with shared progress, archive and recovery commands."
+    kits:
+      []
+
+    skills:
+      - "code:pickup"
+      - "code:archive"
+      - "code:rest"
+      - "code:upgrade"
+      - "spec:app-sdd"
+      - "spec:init-sdd"
+      - "spec:spec-proposal"
+      - "spec:spec-driven-development"
+      - "spec:discovery"
+      - "spec:interview-me"
+      - "spec:idea-refine"
+      - "spec:planning"
+      - "spec:planning-and-task-breakdown"
+      - "spec:building"
+      - "spec:reviewing"
+      - "spec:shipping"
+      - "spec:knowledge-capture"
+      - "spec:orchestrate"
+
+    agents:
+      - "spec:orchestrator"
+      - "spec:planner"
+      - "spec:architect"
+      - "spec:plan-reviewer"
+      - "spec:builder"
+      - "spec:code-reviewer"
+      - "spec:documenter"
+      - "spec:releaser"
+
+    commands:
+      - "code:pickup"
+      - "code:archive"
+      - "code:rest"
+      - "code:upgrade"
+      - "spec:init-sdd"
+      - "spec:spec"
+      - "spec:plan"
+      - "spec:build"
+      - "spec:test"
+      - "spec:review"
+      - "spec:ship"
+
+    mcp:
+      []
+
+
+  -
+    id: "research"
+    kit: ""
+    description: "Personal literature survey and research notes."
+    kits:
+      []
+
+    skills:
+      - "research:research-loop"
+      - "research:literature-survey"
+      - "research:proof-exploration"
+
+    agents:
+      - "research:thinker"
+      - "research:solver"
+      - "research:note-taker"
+      - "research:survey"
+      - "research:teacher"
+
+    commands:
+      []
+
+    mcp:
+      []
+
+
+  -
+    id: "paper"
+    kit: ""
+    description: "Paper drafting, reference checks and review."
+    kits:
+      []
+
+    skills:
+      - "paper:theorem-proof-writing"
+      - "paper:paper-skeleton"
+      - "paper:notation-consistency"
+      - "paper:formula-readability"
+      - "paper:latex-build-audit"
+      - "paper:citation-check"
+      - "review:math-reviewer"
+      - "review:manuscript-review"
+      - "review:rigor-review"
+      - "review:proof-obligation-audit"
+      - "review:claim-evidence-ledger"
+
+    agents:
+      - "paper:intake"
+      - "paper:structure-architect"
+      - "paper:theorem-writer"
+      - "paper:abstract-bilingual"
+      - "paper:formatter"
+      - "review:math-reviewer"
+      - "review:eic_agent"
+      - "review:domain_reviewer_agent"
+      - "review:methodology_reviewer_agent"
+      - "review:perspective_reviewer_agent"
+      - "review:devils_advocate_reviewer_agent"
+      - "review:field_analyst_agent"
+      - "review:editorial_synthesizer_agent"
+
+    commands:
+      - "paper:outline-gen"
+      - "paper:abstract"
+      - "paper:introduction"
+      - "paper:section-expand"
+      - "paper:latex-compile"
+      - "paper:latex-audit"
+      - "review:ars-review"
+
+    mcp:
+      []
+
+
+  -
     id: "full"
     kit: ""
     description: "codekit(轻) + speckit(重) 全工作流 — 不含 extra/devkit"
@@ -15,7 +206,7 @@ preset:
       - "code:upgrade"
       - "code:app"
       - "code:init"
-      - "code:brainstorm"
+      - "base:brainstorm"
       - "code:refine"
       - "code:plan"
       - "code:task"
@@ -857,7 +1048,7 @@ preset:
 
 
   -
-    id: "code:lite"
+    id: "code:code"
     kit: "code"
     description: "轻 workflow 全套: file-driven (SPEC/PLAN/DESIGN/HANDOFF)"
     kits:
@@ -866,7 +1057,6 @@ preset:
     skills:
       - "app"
       - "init"
-      - "brainstorm"
       - "refine"
       - "plan"
       - "task"
@@ -898,16 +1088,21 @@ preset:
       - "init-sdd"
       - "spec-proposal"
       - "spec-driven-development"
+      - "discovery"
+      - "interview-me"
+      - "idea-refine"
       - "planning"
       - "planning-and-task-breakdown"
       - "building"
       - "reviewing"
       - "shipping"
       - "knowledge-capture"
+      - "orchestrate"
 
     agents:
       - "orchestrator"
       - "planner"
+      - "architect"
       - "plan-reviewer"
       - "builder"
       - "code-reviewer"

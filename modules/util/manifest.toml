@@ -1,0 +1,22 @@
+version = "1.0"
+
+[[skills]]
+id = "openrig-skills"
+category = "util"
+tags = ["util"]
+path = "modules/util/skills/openrig-skills"
+description = "Select OpenRig skills for recovery, handover, orientation, packaging and upgrades."
+
+[[skills]]
+id = "refocusing"
+category = "util"
+tags = ["util"]
+path = "modules/util/skills/refocusing"
+description = "Use when a long-running agent may have lost the product outcome, when context was compacted, when work has crossed a major boundary, or when a fresh path-based trace is needed before the next consequential action"
+
+[[skills]]
+id = "rigs"
+category = "util"
+tags = ["util"]
+path = "modules/util/skills/rigs"
+description = "Use when the user mentions OpenRig, rigs or the rig command, or wants a team of coding agents (Claude Code, Codex) on their project"

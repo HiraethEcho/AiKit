@@ -6,8 +6,7 @@
 //      `mode: primary`, body = system prompt (opencode main-agent compat)
 //
 // `/role` lists roles, `/role <name>` switches the active role for this session.
-// `defaultRole` seeds fresh sessions only. The role system prompt fully replaces
-// Pi's default; model/thinking are applied once on switch/start.
+// The role supplements the base prompt. Apply model and thinking on switch/start.
 
 import type {
 	ExtensionAPI,
@@ -197,9 +196,9 @@ export default function registerRoles(pi: ExtensionAPI, cfg: PiToolkitConfig): v
 	});
 
 	// Re-inject the role system prompt every turn (Pi rebuilds the prompt per turn).
-	pi.on("before_agent_start", () => {
+	pi.on("before_agent_start", (event) => {
 		if (!activeRole) return undefined;
-		return { systemPrompt: activeRole.systemPrompt };
+		event.systemPromptOptions.sections.role = activeRole.systemPrompt;
 	});
 
 	pi.registerCommand("role", {

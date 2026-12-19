@@ -2,7 +2,8 @@
 // Atomic persistence for BoardState: write tmp + rename, keep a .bak of the
 // previous file, recover from .bak when the main file is corrupt.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { createEmptyState, normalizeState } from "./board-model.js";
@@ -25,6 +26,7 @@ export function loadState(filePath) {
   const path = filePath || resolveStatePath(process.cwd());
   const readJson = (p) => {
     try {
+      if (!lstatSync(dirname(p)).isDirectory() || !lstatSync(p).isFile()) return { state: null, ok: false };
       const raw = JSON.parse(readFileSync(p, "utf8"));
       const state = normalizeState(raw);
       return state ? { state, ok: true } : { state: null, ok: false };
@@ -43,26 +45,36 @@ export function loadState(filePath) {
   return { state: createEmptyState(), filePath: path, restored: false, fromBackup: false };
 }
 
-/** Atomically persist state. Never throws; failures are non-fatal (board keeps working in memory). */
+function replaceFile(path, text) {
+  const tmp = path + "." + randomUUID() + ".tmp";
+  writeFileSync(tmp, text, { mode: 0o600, flag: "wx" });
+  try {
+    renameSync(tmp, path);
+  } catch (error) {
+    unlinkSync(tmp);
+    throw error;
+  }
+}
+
+/** Leave the current file intact on failure. Never follow linked storage. */
 export function saveState(state, filePath) {
   const path = filePath || resolveStatePath(process.cwd());
   try {
-    mkdirSync(dirname(path), { recursive: true });
-    const tmp = path + ".tmp";
-    writeFileSync(tmp, JSON.stringify(state, null, 2), "utf8");
-    if (existsSync(path)) {
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    if (!lstatSync(dirname(path)).isDirectory()) return false;
+    const current = lstatSync(path, { throwIfNoEntry: false });
+    if (current && !current.isFile()) return false;
+    if (current) {
       try {
-        writeFileSync(path + ".bak", readFileSync(path), "utf8");
+        const previous = readFileSync(path, "utf8");
+        if (normalizeState(JSON.parse(previous))) replaceFile(path + ".bak", previous);
       } catch {
-        // .bak best-effort
+        // Keep the last valid backup when the main file is corrupt.
       }
     }
-    renameSync(tmp, path);
+    replaceFile(path, JSON.stringify(state, null, 2));
+    return true;
   } catch {
-    try {
-      writeFileSync(path, JSON.stringify(state, null, 2), "utf8");
-    } catch {
-      // nothing more we can do; in-memory state remains authoritative
-    }
+    return false;
   }
 }

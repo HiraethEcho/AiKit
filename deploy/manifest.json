@@ -2,6 +2,149 @@
   "version": "1.0",
   "skills": [
     {
+      "id": "base:brainstorm",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking",
+        "discovery"
+      ],
+      "path": "modules/base/skills/brainstorm",
+      "description": "Collaborative discovery before planning. Explore the problem space, evaluate approaches, surface past work, and produce a structured brainstorm document."
+    },
+    {
+      "id": "base:expert-panel",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking",
+        "review"
+      ],
+      "path": "modules/util/skills/expert-panel",
+      "description": "Multi-perspective analysis — parallel analysis from different role perspectives to evaluate decisions, designs, and plans."
+    },
+    {
+      "id": "base:grill-me",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking",
+        "interview"
+      ],
+      "path": "modules/base/skills/grill-me",
+      "description": "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases."
+    },
+    {
+      "id": "base:second-opinion",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "review",
+        "thinking"
+      ],
+      "path": "modules/base/skills/second-opinion",
+      "description": "Second-opinion advisor — dispatches 1-2 subagents (advice + hard devil's-advocate) to review a decision, design, plan, or code before you commit to it."
+    },
+    {
+      "id": "base:terse",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "style",
+        "output"
+      ],
+      "path": "modules/base/skills/terse",
+      "description": "Compressed, action-shaped output in three levels: off, normal (Simplified Technical English), ultra (maximum compression). Auto-escalates to normal when compression risks misreading. Lead with the next action, number steps, restate state, cap lists at 5, no preamble/recap/closer. Invoke with /terse or on any request for brevity, token efficiency, caveman mode, or ADHD-shaped output."
+    },
+    {
+      "id": "base:think",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking"
+      ],
+      "path": "modules/base/skills/think",
+      "description": "Deep reasoning for complex decisions — expert panel simulation, devil's advocate, what-if scenarios, and structured tradeoff analysis. Use when a decision has high stakes or multiple valid approaches."
+    },
+    {
+      "id": "base:ultracave",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "style",
+        "writing"
+      ],
+      "path": "modules/base/skills/ultracave",
+      "description": "Ultra-compressed communication. Full technical accuracy, zero fluff. Trigger: \"caveman mode\", \"talk like caveman\", \"be brief\", \"less tokens\", \"/caveman\", or any request for token efficiency."
+    },
+    {
+      "id": "base:commit-writer",
+      "kit": "base",
+      "category": "base",
+      "tags": [
+        "base"
+      ],
+      "path": "modules/base/skills/commit-writer",
+      "description": "Inspect only the staged diff, write a commit message that says why, and commit"
+    },
+    {
+      "id": "base:night-run",
+      "kit": "base",
+      "category": "base",
+      "tags": [
+        "base"
+      ],
+      "path": "modules/base/skills/night-run",
+      "description": "Runs a multi-hour build autonomously to completion — interview to certainty first, then execute milestone by milestone with a fixed four-subtask quality loop and a commit after each one"
+    },
+    {
+      "id": "util:openrig-skills",
+      "kit": "util",
+      "category": "util",
+      "tags": [
+        "util"
+      ],
+      "path": "modules/util/skills/openrig-skills",
+      "description": "Select OpenRig skills for recovery, handover, orientation, packaging and upgrades."
+    },
+    {
+      "id": "util:refocusing",
+      "kit": "util",
+      "category": "util",
+      "tags": [
+        "util"
+      ],
+      "path": "modules/util/skills/refocusing",
+      "description": "Use when a long-running agent may have lost the product outcome, when context was compacted, when work has crossed a major boundary, or when a fresh path-based trace is needed before the next consequential action"
+    },
+    {
+      "id": "util:rigs",
+      "kit": "util",
+      "category": "util",
+      "tags": [
+        "util"
+      ],
+      "path": "modules/util/skills/rigs",
+      "description": "Use when the user mentions OpenRig, rigs or the rig command, or wants a team of coding agents (Claude Code, Codex) on their project"
+    },
+    {
+      "id": "solver:lean4-proof-lean4-theorem-proving",
+      "kit": "solver",
+      "category": "solver",
+      "tags": [
+        "solver"
+      ],
+      "path": "modules/solver/skills/lean4-proof-lean4-theorem-proving",
+      "description": "Develop and check Lean 4 proofs, resolve typeclass errors and search mathlib."
+    },
+    {
       "id": "paper:theorem-proof-writing",
       "kit": "paper",
       "category": "math",
@@ -186,6 +329,26 @@
       ],
       "path": "modules/research/skills/research-loop",
       "description": "轻量研究循环（survey→tackle→summary，原 kit/minimal）"
+    },
+    {
+      "id": "research:math-paper-reading",
+      "kit": "research",
+      "category": "research",
+      "tags": [
+        "research"
+      ],
+      "path": "modules/research/skills/math-paper-reading",
+      "description": "Route mathematical paper-reading tasks through structured extraction, dependency analysis, deep reading, literature search, and reference management modules."
+    },
+    {
+      "id": "research:math-research-report",
+      "kit": "research",
+      "category": "research",
+      "tags": [
+        "research"
+      ],
+      "path": "modules/research/skills/math-research-report",
+      "description": "Prepare concise mathematical research reports for an advisor, collaborators, or a seminar from existing drafts, notes, or formalizations"
     },
     {
       "id": "review:manuscript-review",
@@ -449,7 +612,7 @@
         "terminal",
         "tools"
       ],
-      "path": "modules/extra/skills/herdr",
+      "path": "modules/util/skills/herdr",
       "description": "Herdr 终端多路复用器控制 (仅 HERDR_ENV=1 时使用)"
     },
     {
@@ -462,43 +625,7 @@
         "hot"
       ],
       "path": "modules/extra/skills/aihot",
-      "description": "AI HOT (aihot.virxact.com) 中文 AI 资讯查询 Skill。当用户想知道\"今天 AI 圈有什么\"、\"AI 日报\"、\"AI HOT\"、\"AI 资讯\"、\"AI 热点\"、\"最近 AI\"、\"OpenAI/Anthropic/Google 最近发布了什么\"、\"AI hot today\"、\"AI news today\"、\"看一下 AI 行业动态\"、\"今天有什么大模型发布\"、\"昨天 AI 圈\"、\"看下精选条目\"、\"AI HOT 精选\"、\"最近一周的 AI 论文\"、\"AI 模型发布\"、\"AI 产品发布\"、\"AI 行业动态\"、\"AI 技巧与观点\" 等任何中文 AI 资讯查询时使用。即使用户只说\"AI 圈\"、\"AI 新闻\"、\"AI 日报\"，或者只是问\"今天发生了什么\"且上下文是 AI / 大模型 / LLM / 创业领域，也应该触发本 Skill。Skill 会直接 curl 公开 REST API 拉数据并整理成中文 markdown 简报，不需要用户配置任何 API Key 或 MCP server。**不要 undertrigger**——用户问 AI 资讯而你不调本 Skill 就是把过时的训练数据当作今日新闻，对用户有害。"
-    },
-    {
-      "id": "extra:architecture-review",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "review",
-        "architecture"
-      ],
-      "path": "modules/extra/skills/architecture-review",
-      "description": ">"
-    },
-    {
-      "id": "extra:aur-guides",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "packaging",
-        "aur"
-      ],
-      "path": "modules/extra/skills/aur-guides",
-      "description": "Master skill for AUR (Arch User Repository) package development. Dispatches to specialized sub-skills for creating PKGBUILDs, auditing packages, submitting to AUR, and more. Use when working with AUR packages, PKGBUILDs, makepkg, pacman, or any Arch Linux packaging task."
-    },
-    {
-      "id": "extra:bad-smells-skill",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "review",
-        "quality"
-      ],
-      "path": "modules/extra/skills/bad-smells-skill",
-      "description": "从重构坏味道视角进行深度代码审查，识别设计问题与可维护性风险。适用于审查仓库、子系统或变更集，发现糟糕设计、隐藏耦合、重复代码、过大的函数或类、推测性抽象、数据泥团、消息链等坏味道，并输出结构化审查报告与按严重级别排序的整改待办。"
+      "description": "AI HOT (aihot.virxact.com) 中文 AI 资讯查询 Skill，curl 公开 REST API 拉取并整理成中文 markdown 简报。用户问 AI 日报/资讯/热点/模型发布等时触发。"
     },
     {
       "id": "extra:blog-reading",
@@ -510,30 +637,7 @@
         "blog"
       ],
       "path": "modules/extra/skills/blog-reading",
-      "description": ">-"
-    },
-    {
-      "id": "extra:brainstorm",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "ideation"
-      ],
-      "path": "modules/extra/skills/brainstorm",
-      "description": ">"
-    },
-    {
-      "id": "extra:context7",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "documentation",
-        "research"
-      ],
-      "path": "modules/extra/skills/context7",
-      "description": "Retrieve up-to-date documentation for software libraries, frameworks, and components via the Context7 API. This skill should be used when looking up documentation for any programming library or framework, finding code examples for specific APIs or features, verifying correct usage of library functions, or obtaining current information about library APIs that may have changed since training."
+      "description": "深度阅读和分析技术博客、产品公告、行业洞察等非学术类长文，自动判定博客类型并以中文输出分析报告。触发词：读博客、分析这篇文章、技术博客、产品公告。"
     },
     {
       "id": "extra:craft-skill",
@@ -545,7 +649,7 @@
         "design"
       ],
       "path": "modules/extra/skills/craft-skill",
-      "description": ">"
+      "description": "Meta-skill that generates and refines SKILL.md files using the 12 prompting techniques as a quality checklist. The skill that writes skills. Triggers: craft skill, create skill, generate skill, write skill, skill template, improve skill."
     },
     {
       "id": "extra:defuddle",
@@ -556,8 +660,20 @@
         "reading",
         "clip"
       ],
-      "path": "modules/extra/skills/defuddle",
+      "path": "modules/util/skills/defuddle",
       "description": "Extract clean markdown content from web pages using Defuddle CLI, removing clutter and navigation to save tokens. Use instead of WebFetch when the user provides a URL to read or analyze, for online documentation, articles, blog posts, or any standard web page. Do NOT use for URLs ending in .md — those are already markdown, use WebFetch directly."
+    },
+    {
+      "id": "extra:designing-agents",
+      "kit": "extra",
+      "category": "general",
+      "tags": [
+        "general",
+        "design",
+        "agent"
+      ],
+      "path": "modules/extra/skills/designing-agents",
+      "description": "Designs and writes a focused artifact another agent runs — an agent persona in agents/ or a workflow skill in skills/. Use when authoring a reviewer or specialist persona, a repeatable process skill — or when rewriting one that is under-specified, overlapping, or being ignored."
     },
     {
       "id": "extra:find-skills",
@@ -570,18 +686,6 @@
       ],
       "path": "modules/extra/skills/find-skills",
       "description": "Helps users discover and install agent skills when they ask questions like \"how do I do X\", \"find a skill for X\", \"is there a skill that can...\", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill."
-    },
-    {
-      "id": "extra:grill-me",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "interview",
-        "clarify"
-      ],
-      "path": "modules/extra/skills/grill-me",
-      "description": "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases."
     },
     {
       "id": "extra:meblog",
@@ -605,7 +709,7 @@
         "ocr"
       ],
       "path": "modules/extra/skills/mineru",
-      "description": ">"
+      "description": "MinerU 文档提取 — PDF/Word/PPT/Excel/图片/网页 → Markdown/HTML/LaTeX/DOCX，含表格识别、公式识别、OCR、批量处理，80+ 语言。"
     },
     {
       "id": "extra:neat-freak",
@@ -617,7 +721,7 @@
         "cleanup"
       ],
       "path": "modules/extra/skills/neat-freak",
-      "description": ">"
+      "description": "End-of-session knowledge cleanup with OCD-level rigor — reconciles project docs (CLAUDE.md, README.md, docs/) and agent memory against the code so nothing rots. Trigger: \"sync up\", \"tidy up docs\", \"整理文档\", \"同步一下\", \"/sync\"。"
     },
     {
       "id": "extra:obsidian-bases",
@@ -627,7 +731,7 @@
         "general",
         "obsidian"
       ],
-      "path": "modules/extra/skills/obsidian-bases",
+      "path": "modules/util/skills/obsidian-bases",
       "description": "Create and edit Obsidian Bases (.base files) with views, filters, formulas, and summaries. Use when working with .base files, creating database-like views of notes, or when the user mentions Bases, table views, card views, filters, or formulas in Obsidian."
     },
     {
@@ -638,8 +742,8 @@
         "general",
         "obsidian"
       ],
-      "path": "modules/extra/skills/obsidian-cli",
-      "description": "Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM. Use when the user asks to interact with their Obsidian vault, manage notes, search vault content, perform vault operations from the command line, or develop and debug Obsidian plugins and themes."
+      "path": "modules/util/skills/obsidian-cli",
+      "description": "Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM."
     },
     {
       "id": "extra:obsidian-markdown",
@@ -650,7 +754,7 @@
         "obsidian",
         "markdown"
       ],
-      "path": "modules/extra/skills/obsidian-markdown",
+      "path": "modules/util/skills/obsidian-markdown",
       "description": "Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes."
     },
     {
@@ -662,7 +766,7 @@
         "paper"
       ],
       "path": "modules/extra/skills/paper-analysis",
-      "description": "Deep analysis of AI research papers with type-specific prompts. Covers benchmark papers, methodology papers, and survey/position/blog posts. Use when the user asks to read, analyze, review, or summarize a research paper, or mentions 论文分析、论文阅读、paper review、benchmark analysis、方法论分析."
+      "description": "Deep analysis of AI research papers with type-specific prompts. Covers benchmark papers, methodology papers, and survey/position/blog posts. Use when the user asks to read, analyze, review, or summarize a research paper."
     },
     {
       "id": "extra:pdf",
@@ -698,7 +802,7 @@
         "test"
       ],
       "path": "modules/extra/skills/postman-cli",
-      "description": "Runs Postman collections, sends HTTP requests, manages mock servers, lints API specs, and pushes workspace changes from the command line. Use this skill whenever the user wants to run API tests, execute collection runs, send ad-hoc HTTP requests, test endpoints, check if an API is working, hit a URL, run Postman tests against QA or staging, start mock servers, lint OpenAPI specs, manage Postman workspace sync, or do anything curl-like with environment variables and auth. Trigger even when the user says \"test my API\", \"call this endpoint\", \"run the collection\", or \"send a request to...\" — this skill replaces curl/wget with Postman's full feature set."
+      "description": "Runs Postman collections, sends HTTP requests, manages mock servers, lints API specs, and pushes workspace changes from the command line. Trigger even when the user says \"test my API\", \"call this endpoint\", \"run the collection\", or \"send a request to...\"."
     },
     {
       "id": "extra:presentations",
@@ -712,18 +816,6 @@
       "description": "Create, edit, inspect, or convert PowerPoint decks and PPTX slide presentations with practical layout and verification steps."
     },
     {
-      "id": "extra:quick-review",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "review",
-        "quick"
-      ],
-      "path": "modules/extra/skills/quick-review",
-      "description": ">"
-    },
-    {
       "id": "extra:raycast-script-creator",
       "kit": "extra",
       "category": "general",
@@ -732,31 +824,7 @@
         "script"
       ],
       "path": "modules/extra/skills/raycast-script-creator",
-      "description": "Create and install a Raycast script command in /Users/astronaute/.config/raycast/script-commands, then register it with chezmoi after the user confirms it works in Raycast. Trigger whenever the user asks to make, add, build, or scaffold a Raycast script, Raycast command, Raycast shortcut, or any shell/zsh command they want to launch from Raycast — even if they don't use the word \"script\". Use this for ANY request about automating something through Raycast from the keyboard."
-    },
-    {
-      "id": "extra:redteam",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "security",
-        "test"
-      ],
-      "path": "modules/extra/skills/redteam",
-      "description": ">"
-    },
-    {
-      "id": "extra:repo-status",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "git",
-        "status"
-      ],
-      "path": "modules/extra/skills/repo-status",
-      "description": "Checks the sync status of a git repository — local vs remote branches, commits ahead/behind, open PRs, and working tree state. Works across any project. Use when the user asks \"what's the status of the repo\", \"are local and remote in sync\", \"check the branches\", or \"what's the state of dev and main\"."
+      "description": "Create and install a Raycast script command, then register it with chezmoi after the user confirms it works in Raycast. Trigger whenever the user asks to make, add, build, or scaffold a Raycast script or any shell/zsh command they want to launch from Raycast."
     },
     {
       "id": "extra:skill-creator",
@@ -767,7 +835,7 @@
         "skill"
       ],
       "path": "modules/extra/skills/skill-creator",
-      "description": "Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Codex's capabilities with specialized knowledge, workflows, or tool integrations."
+      "description": "Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends the agent's capabilities with specialized knowledge, workflows, or tool integrations."
     },
     {
       "id": "extra:spreadsheets",
@@ -781,29 +849,6 @@
       "description": "Create, edit, analyze, clean, or convert spreadsheets including XLSX, CSV, TSV, formulas, charts, and tabular reports."
     },
     {
-      "id": "extra:think",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "reasoning"
-      ],
-      "path": "modules/extra/skills/think",
-      "description": ">"
-    },
-    {
-      "id": "extra:ultracave",
-      "kit": "extra",
-      "category": "general",
-      "tags": [
-        "general",
-        "style",
-        "writing"
-      ],
-      "path": "modules/extra/skills/ultracave",
-      "description": ">"
-    },
-    {
       "id": "extra:visualize",
       "kit": "extra",
       "category": "general",
@@ -813,7 +858,7 @@
         "viz"
       ],
       "path": "modules/extra/skills/visualize",
-      "description": ">"
+      "description": "Create shareable HTML visual artifacts from markdown, plans, architecture docs, brainstorms, and other structured content. Triggers: visualize, mindmap, mind map, show me the structure, draw a map, make this clear, make this visual."
     },
     {
       "id": "extra:weread-skills",
@@ -828,113 +873,140 @@
       "description": "微信读书助手 — 搜索书籍、管理书架、查看笔记划线、浏览书评、阅读统计、发现推荐好书"
     },
     {
+      "id": "extra:book-to-skill",
+      "kit": "extra",
+      "category": "extra",
+      "tags": [
+        "extra"
+      ],
+      "path": "modules/extra/skills/book-to-skill",
+      "description": "Converts books and documents (PDF, EPUB, DOCX, HTML, Markdown, plain text, RTF, MOBI/AZW with Calibre) into structured agent skills, extracting frameworks, mental models, principles, techniques, and anti-patterns"
+    },
+    {
+      "id": "extra:teachme",
+      "kit": "extra",
+      "category": "extra",
+      "tags": [
+        "extra"
+      ],
+      "path": "modules/extra/skills/teachme",
+      "description": "创建学习工作区，生成参考资料、示例、练习、笔记与进度记录。"
+    },
+    {
+      "id": "extra:touying-author",
+      "kit": "extra",
+      "category": "extra",
+      "tags": [
+        "extra"
+      ],
+      "path": "modules/extra/skills/touying-author",
+      "description": "Author, refactor, and troubleshoot Typst slide decks built with Touying"
+    },
+    {
+      "id": "extra:typst-author",
+      "kit": "extra",
+      "category": "extra",
+      "tags": [
+        "extra"
+      ],
+      "path": "modules/extra/skills/typst-author",
+      "description": "Generate idiomatic Typst (.typ) code, edit and troubleshoot Typst documents and projects, and answer Typst syntax/reference questions"
+    },
+    {
       "id": "code:app",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "lite"
+        "workflow",
+        "guide"
       ],
       "path": "modules/code/skills/app",
-      "description": "Lite workflow guide (file-driven, CLI-free) — use when starting a session or task in a lite project. 6-stage loop — brainstorm → refine (SPEC.md) → plan (PLAN.md) → build → review → archive, routed through /init /task /archive. The four files carry all detail."
+      "description": "Workflow guide (file-driven, CLI-free) — use when starting a session or task in a project. 6-stage loop — brainstorm → refine (SPEC.md) → plan (PLAN.md) → build → review → archive, routed through /init /task /archive. The four files carry all detail."
     },
     {
       "id": "code:archive",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "archive",
         "shared"
       ],
       "path": "modules/code/skills/archive",
-      "description": "Roll up a completed phase — verify completion, mark PLAN.md done, fold decisions into SPEC.md, refresh DESIGN/HANDOFF/README/CHANGELOG only where the surface changed, then run any archival step named by the AGENTS.md workflow block (e.g. lightspec archive). Shared by the lite and default workflows."
+      "description": "Roll up a completed phase — verify completion, mark PLAN.md done, fold decisions into SPEC.md, refresh DESIGN/HANDOFF/README/CHANGELOG only where the surface changed, then run any archival step named by the AGENTS.md workflow block (e.g. lightspec archive). Shared by both workflows."
     },
     {
       "id": "code:init",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "init",
-        "lite"
+        "init"
       ],
       "path": "modules/code/skills/init",
-      "description": "Scaffold the lite workflow file layer — AGENTS.md pointers, SPEC.md (Goal/What/Decisions), PLAN.md (phases with task checkboxes), optional DESIGN.md, HANDOFF.md on first pause. The four files carry all detail; no CLI tooling. Use to initialize a small project with the standalone lite workflow."
-    },
-    {
-      "id": "code:brainstorm",
-      "kit": "code",
-      "category": "lite",
-      "tags": [
-        "spec",
-        "lite"
-      ],
-      "path": "modules/code/skills/brainstorm",
-      "description": "Lite workflow idea generation — diverges on a vague idea, explores the problem space, surfaces prior work, and produces a structured brainstorm note. Use in the lite clarify stage before refine (idea → SPEC.md)."
+      "description": "Scaffold the workflow file layer — AGENTS.md pointers, SPEC.md (Goal/What/Decisions), PLAN.md (phases with task checkboxes), optional DESIGN.md, HANDOFF.md on first pause. The four files carry all detail; no CLI tooling. Use to initialize a small project with the standalone workflow."
     },
     {
       "id": "code:task",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "build",
-        "lite"
+        "build"
       ],
       "path": "modules/code/skills/task",
-      "description": "Implement the next unfinished task from PLAN.md — locate the current phase, read the linked DESIGN.md section if present, implement, and tick the checkbox. Use for executing lite workflow work without proposal or validation ceremony."
+      "description": "Implement the next unfinished task from PLAN.md — locate the current phase, read the linked DESIGN.md section if present, implement, and tick the checkbox. Use for executing workflow work without proposal or validation ceremony."
     },
     {
       "id": "code:plan",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "plan",
-        "lite"
+        "plan"
       ],
       "path": "modules/code/skills/plan",
-      "description": "Lite workflow planner — breaks SPEC.md into a phased PLAN.md with task checkboxes, dependency ordering, and per-task acceptance criteria. Use in the lite workflow after refine, before building."
+      "description": "Workflow planner — breaks SPEC.md into a phased PLAN.md with task checkboxes, dependency ordering, and per-task acceptance criteria. Use in the workflow after refine, before building."
     },
     {
       "id": "code:refine",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "spec",
-        "lite"
+        "clarify"
       ],
       "path": "modules/code/skills/refine",
-      "description": "Refine a vague idea into a concrete SPEC.md using structured questioning modes (Sherlock/Poirot/Columbo). The lite workflow clarify convergence tool — use after brainstorm, before plan."
+      "description": "Refine a vague idea into a concrete SPEC.md using structured questioning modes (Sherlock/Poirot/Columbo). The workflow clarify convergence tool — use after brainstorm, before plan."
     },
     {
       "id": "code:pickup",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "pickup",
         "shared"
       ],
       "path": "modules/code/skills/pickup",
-      "description": "Check sdd workflow progress and pick up work for a new session or agent. Shared by the lite and default workflows — reads the workflow block in AGENTS.md, then SPEC.md/PLAN.md/DESIGN.md/HANDOFF.md, and reports where we are and what's next. Use when starting a new session, after an interruption, or when asked \"where are we / what's next\"."
+      "description": "Check sdd workflow progress and pick up work for a new session or agent. Shared by both workflows — reads the workflow block in AGENTS.md, then SPEC.md/PLAN.md/DESIGN.md/HANDOFF.md, and reports where we are and what's next. Use when starting a new session, after an interruption, or when asked \"where are we / what's next\"."
     },
     {
       "id": "code:rest",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "rest",
         "shared"
       ],
       "path": "modules/code/skills/rest",
-      "description": "Pause in-progress work without archiving — survey per the AGENTS.md workflow block, record a parked note in PLAN.md, append HANDOFF.md, report status. Shared by the lite and default workflows. Use on pause, handoff, or session end with in-progress work."
+      "description": "Pause in-progress work without archiving — survey per the AGENTS.md workflow block, record a parked note in PLAN.md, append HANDOFF.md, report status. Shared by both workflows. Use on pause, handoff, or session end with in-progress work."
     },
     {
       "id": "code:upgrade",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "upgrade",
         "shared"
       ],
       "path": "modules/code/skills/upgrade",
-      "description": "Upgrade a lite workflow project to the default (lightspec) workflow — keep SPEC.md (Goal/What/Decisions), DESIGN.md, and HANDOFF.md; add the lightspec/ layer; migrate PLAN.md tasks into the first change's tasks.md; swap the AGENTS.md workflow block. Use when a lite project outgrows the file-driven flow."
+      "description": "Upgrade a workflow project to the default (lightspec) workflow — keep SPEC.md (Goal/What/Decisions), DESIGN.md, and HANDOFF.md; add the lightspec/ layer; migrate PLAN.md tasks into the first change's tasks.md; swap the AGENTS.md workflow block. Use when a project outgrows the file-driven flow."
     },
     {
       "id": "spec:app-sdd",
@@ -1064,15 +1136,48 @@
       "description": "Detects project type, runs appropriate tests, validates against spec scenarios, and reports results."
     },
     {
-      "id": "dev:advisor",
-      "kit": "dev",
-      "category": "dev",
+      "id": "spec:discovery",
+      "kit": "spec",
+      "category": "spec",
       "tags": [
-        "review",
-        "advice"
+        "clarify",
+        "lightspec"
       ],
-      "path": "modules/dev/skills/advisor",
-      "description": "Second-opinion advisor — dispatches 1-2 subagents (advice + hard devil's-advocate) to review a decision, design, plan, or code before you commit to it"
+      "path": "modules/spec/skills/discovery",
+      "description": "Understands user demands through structured exploration — explore/brainstorm/deep-dive modes — before planning begins."
+    },
+    {
+      "id": "spec:interview-me",
+      "kit": "spec",
+      "category": "spec",
+      "tags": [
+        "clarify",
+        "lightspec"
+      ],
+      "path": "modules/spec/skills/interview-me",
+      "description": "Extracts what the user actually wants instead of what they think they should want, through one-question-at-a-time interview until ~95% confidence about the underlying intent. Use when an ask is underspecified."
+    },
+    {
+      "id": "spec:idea-refine",
+      "kit": "spec",
+      "category": "spec",
+      "tags": [
+        "clarify",
+        "lightspec"
+      ],
+      "path": "modules/spec/skills/idea-refine",
+      "description": "Refines ideas iteratively through structured divergent and convergent thinking. Use \"idea-refine\" or \"ideate\" to trigger."
+    },
+    {
+      "id": "spec:orchestrate",
+      "kit": "spec",
+      "category": "spec",
+      "tags": [
+        "orchestrate",
+        "lightspec"
+      ],
+      "path": "modules/spec/skills/orchestrate",
+      "description": "Multi-agent orchestration — dispatch specialists in parallel, own acceptance assertions, synthesize results."
     },
     {
       "id": "dev:api-and-interface-design",
@@ -1086,6 +1191,17 @@
       "description": "Guides stable API and interface design. Use when designing APIs, module boundaries, or any public interface. Use when creating REST or GraphQL endpoints, defining type contracts between modules, or establishing boundaries between frontend and backend."
     },
     {
+      "id": "dev:architecture-review",
+      "kit": "dev",
+      "category": "dev",
+      "tags": [
+        "review",
+        "architecture"
+      ],
+      "path": "modules/dev/skills/architecture-review",
+      "description": "Deep architectural review of a platform or product — cross-references code against claims, maps failure modes, evaluates scaling bottlenecks, and produces a decision-grade handoff document with ADRs. Use when reviewing an existing system for scaling readiness, performing a CTO handoff, or auditing a codebase before a major migration."
+    },
+    {
       "id": "dev:aur-guides",
       "kit": "dev",
       "category": "dev",
@@ -1093,7 +1209,7 @@
         "packaging",
         "aur"
       ],
-      "path": "modules/dev/skills/aur-guides",
+      "path": "modules/extra/skills/aur-guides",
       "description": "Master skill for AUR (Arch User Repository) package development. Dispatches to specialized sub-skills for creating PKGBUILDs, auditing packages, submitting to AUR, and more. Use when working with AUR packages, PKGBUILDs, makepkg, pacman, or any Arch Linux packaging task."
     },
     {
@@ -1127,7 +1243,7 @@
         "quality"
       ],
       "path": "modules/dev/skills/code-review-and-quality",
-      "description": "Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch — includes PR triage, parallel lens dispatch, and layered architecture review for large changes."
+      "description": "Conducts multi-axis code review plus three specialized modes — peer review (fresh-perspective diff review), quick review (fast opinionated quality pass), and bad-smells review (code-smell lens). Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch — includes PR triage, parallel lens dispatch, and layered architecture review for large changes."
     },
     {
       "id": "dev:code-simplification",
@@ -1137,7 +1253,7 @@
         "simplify"
       ],
       "path": "modules/dev/skills/code-simplification",
-      "description": "Simplifies code for clarity. Use when refactoring code for clarity without changing behavior. Use when code works but is harder to read, maintain, or extend than it should be. Use when reviewing code that has accumulated unnecessary complexity."
+      "description": "Simplifies code for clarity and maintainability without changing behavior. Use when refactoring for clarity, when code works but is harder to read, maintain, or extend than it should be, or when reviewing accumulated complexity. Invoke with /code-simplify; applies the ponytail minimal-code philosophy."
     },
     {
       "id": "dev:context-engineering",
@@ -1162,17 +1278,6 @@
       "description": "Retrieve up-to-date documentation for software libraries, frameworks, and components via the Context7 API. This skill should be used when looking up documentation for any programming library or framework, finding code examples for specific APIs or features, verifying correct usage of library functions, or obtaining current information about library APIs that may have changed since training."
     },
     {
-      "id": "dev:craft-skill",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "design",
-        "skill"
-      ],
-      "path": "modules/dev/skills/craft-skill",
-      "description": ">"
-    },
-    {
       "id": "dev:debugging-and-error-recovery",
       "kit": "dev",
       "category": "dev",
@@ -1194,28 +1299,6 @@
       "description": "Manages deprecation and migration. Use when removing old systems, APIs, or features. Use when migrating users from one implementation to another. Use when deciding whether to maintain or sunset existing code."
     },
     {
-      "id": "dev:designing-agents",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "design",
-        "agent"
-      ],
-      "path": "modules/dev/skills/designing-agents",
-      "description": "Designs and writes a focused artifact another agent runs — an agent persona in agents/ or a workflow skill in skills/. Use when authoring a reviewer or specialist persona, a repeatable process skill — or when rewriting one that is under-specified, overlapping, or being ignored."
-    },
-    {
-      "id": "dev:discovery",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "research",
-        "clarify"
-      ],
-      "path": "modules/dev/skills/discovery",
-      "description": "Understands user demands through structured exploration — explore/brainstorm/deep-dive modes — before planning begins."
-    },
-    {
       "id": "dev:documentation-and-adrs",
       "kit": "dev",
       "category": "dev",
@@ -1224,17 +1307,6 @@
       ],
       "path": "modules/dev/skills/documentation-and-adrs",
       "description": "Records decisions and documentation. Use when making architectural decisions, changing public APIs, shipping features, or when you need to record context that future engineers and agents will need to understand the codebase."
-    },
-    {
-      "id": "dev:expert-panel",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "review",
-        "analysis"
-      ],
-      "path": "modules/dev/skills/expert-panel",
-      "description": "Multi-perspective analysis — parallel analysis from different role perspectives to evaluate decisions, designs, and plans"
     },
     {
       "id": "dev:frontend-ui-engineering",
@@ -1255,60 +1327,7 @@
         "git"
       ],
       "path": "modules/dev/skills/git-workflow-and-versioning",
-      "description": "Structures git workflow practices. Use when making any code change. Use when committing, branching, resolving conflicts, or when you need to organize work across multiple parallel streams."
-    },
-    {
-      "id": "dev:grill-me",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "spec",
-        "interview"
-      ],
-      "path": "modules/dev/skills/grill-me",
-      "description": "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases."
-    },
-    {
-      "id": "dev:idea-refine",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "spec",
-        "clarify"
-      ],
-      "path": "modules/dev/skills/idea-refine",
-      "description": "Refines ideas iteratively. Refine ideas through structured divergent and convergent thinking. Use \"idea-refine\" or \"ideate\" to trigger."
-    },
-    {
-      "id": "dev:interview-me",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "spec",
-        "interview"
-      ],
-      "path": "modules/dev/skills/interview-me",
-      "description": "Extracts what the user actually wants instead of what they think they should want. Achieves this through one-question-at-a-time interview until ~95% confidence about the underlying intent. Use when an ask is underspecified (\"build me X\" without \"for whom\" or \"why now\"), when the user explicitly invokes (\"interview me\", \"grill me\", \"are we sure?\", \"stress-test my thinking\"), or when you catch yourself silently filling in ambiguous requirements before any plan, spec, or code exists."
-    },
-    {
-      "id": "dev:orchestrate",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "orchestrate"
-      ],
-      "path": "modules/dev/skills/orchestrate",
-      "description": "Multi-agent orchestration — dispatch specialists in parallel, own acceptance assertions, synthesize results"
-    },
-    {
-      "id": "dev:peer-review",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "review"
-      ],
-      "path": "modules/dev/skills/peer-review",
-      "description": "External-perspective review of a change set before ship by a fresh agent who"
+      "description": "Structures git workflow practices. Use when making any code change. Use when committing, branching, resolving conflicts, or when you need to organize work across multiple parallel streams. Also covers repo status snapshotting — local vs remote sync, branches, open PRs, and working tree state."
     },
     {
       "id": "dev:performance-optimization",
@@ -1329,64 +1348,7 @@
         "ponytail"
       ],
       "path": "modules/dev/skills/ponytail",
-      "description": "Minimal code philosophy — the 7-rung ladder, intensity levels, and comment convention for avoiding over-engineering"
-    },
-    {
-      "id": "dev:ponytail-audit",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "review",
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/skills/ponytail-audit",
-      "description": "Audit entire repository for over-engineering opportunities, ranked by cut potential"
-    },
-    {
-      "id": "dev:ponytail-debt",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/skills/ponytail-debt",
-      "description": "Harvest ponytail comments into a debt ledger — track intentional simplifications"
-    },
-    {
-      "id": "dev:ponytail-gain",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/skills/ponytail-gain",
-      "description": "Display ponytail benchmark scoreboard — LOC, cost, and speed improvements from published data"
-    },
-    {
-      "id": "dev:ponytail-help",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/skills/ponytail-help",
-      "description": "Quick reference card for ponytail — levels, commands, and the 7-rung ladder"
-    },
-    {
-      "id": "dev:ponytail-review",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "review",
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/skills/ponytail-review",
-      "description": "Review current diff for over-engineering — produces a delete-list with tagged findings"
+      "description": "Six-step minimal complete changes, checks, shortcut ledger, quality review and audit."
     },
     {
       "id": "dev:security-and-hardening",
@@ -1396,7 +1358,7 @@
         "security"
       ],
       "path": "modules/dev/skills/security-and-hardening",
-      "description": "Hardens code against vulnerabilities. Use when handling user input, authentication, data storage, or external integrations. Use when building any feature that accepts untrusted data, manages user sessions, or interacts with third-party services."
+      "description": "Hardens code against vulnerabilities and runs adversarial red-team review (architecture conformance, stub detection, security, story gaps) that exposes weaknesses with failing tests. Use when handling user input, authentication, data storage, or external integrations, or when adversarially probing an implementation."
     },
     {
       "id": "dev:source-driven-development",
@@ -1421,14 +1383,14 @@
       "description": "Drives development with tests. Use when implementing any logic, fixing any bug, or changing any behavior. Use when you need to prove that code works, when a bug report arrives, or when you're about to modify existing functionality."
     },
     {
-      "id": "dev:think",
+      "id": "dev:ponytail-task-to-pr",
       "kit": "dev",
       "category": "dev",
       "tags": [
-        "reasoning"
+        "dev"
       ],
-      "path": "modules/dev/skills/think",
-      "description": "Deep reasoning with multiple frameworks — Expert Panel, Devil's Advocate, What-If, Tradeoff Matrix"
+      "path": "modules/dev/skills/ponytail-task-to-pr",
+      "description": "Explicit invocation only: turn a task into a GitHub PR and run review rounds. Can push commits and post comments."
     }
   ],
   "agents": [
@@ -2057,58 +2019,53 @@
     {
       "id": "code:maker",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "lite",
         "build"
       ],
       "path": "modules/code/agents/maker.md",
-      "description": "Lite workflow maker — implements the next PLAN.md task in thin vertical slices with ponytail minimal code and incremental verification. File-driven, no proposal gate."
+      "description": "Workflow maker — implements the next PLAN.md task in thin vertical slices with ponytail minimal code and incremental verification. File-driven, no proposal gate."
     },
     {
       "id": "code:inspector",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "lite",
         "review"
       ],
       "path": "modules/code/agents/inspector.md",
-      "description": "Lite workflow code reviewer — five-axis review (correctness, simplicity, scope, verification, security) of the current slice with ponytail over-engineering check. File-driven, no proposal gate."
+      "description": "Workflow code reviewer — five-axis review (correctness, simplicity, scope, verification, security) of the current slice with ponytail over-engineering check. File-driven, no proposal gate."
     },
     {
       "id": "code:conductor",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "lite",
         "orchestrate"
       ],
       "path": "modules/code/agents/conductor.md",
-      "description": "Lite workflow main coding agent — drives the file-driven 6-stage loop (SPEC.md/PLAN.md), dispatches maker/tester, owns the PLAN.md checkbox, requires verification before \"done\". No CLI tooling, no proposal gate."
+      "description": "Workflow main coding agent — drives the file-driven 6-stage loop (SPEC.md/PLAN.md), dispatches maker/tester, owns the PLAN.md checkbox, requires verification before \"done\". No CLI tooling, no proposal gate."
     },
     {
       "id": "code:slicer",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "lite",
         "plan",
         "review"
       ],
       "path": "modules/code/agents/slicer.md",
-      "description": "Lite workflow plan reviewer — checks PLAN.md slicing, dependency ordering, and testability against SPEC.md before building starts. Lightweight, file-driven, no proposal gate."
+      "description": "Workflow plan reviewer — checks PLAN.md slicing, dependency ordering, and testability against SPEC.md before building starts. Lightweight, file-driven, no proposal gate."
     },
     {
       "id": "code:tester",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "lite",
         "test"
       ],
       "path": "modules/code/agents/tester.md",
-      "description": "Lite workflow test engineer — writes and runs tests for the current PLAN.md slice — unit, integration, and SPEC scenario validation. File-driven, no proposal gate."
+      "description": "Workflow test engineer — writes and runs tests for the current PLAN.md slice — unit, integration, and SPEC scenario validation. File-driven, no proposal gate."
     },
     {
       "id": "spec:builder",
@@ -2184,14 +2141,14 @@
       "description": "Manages releases — version bumping, changelog generation, tagging, and verification."
     },
     {
-      "id": "dev:architect",
-      "kit": "dev",
-      "category": "dev",
+      "id": "spec:architect",
+      "kit": "spec",
+      "category": "spec",
       "tags": [
         "design",
-        "api"
+        "architecture"
       ],
-      "path": "modules/dev/agents/architect.md",
+      "path": "modules/spec/agents/architect.md",
       "description": "System design decisions, ADRs, and architecture documentation for the SDD workflow."
     },
     {
@@ -2350,6 +2307,97 @@
     }
   ],
   "commands": [
+    {
+      "id": "base:handoff",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "handoff",
+        "shared"
+      ],
+      "path": "modules/base/commands/handoff.md",
+      "description": "Create or update HANDOFF.md — record current progress, key decisions, plan, next steps, and caveats."
+    },
+    {
+      "id": "base:pickup",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "pickup",
+        "shared"
+      ],
+      "path": "modules/base/commands/pickup.md",
+      "description": "Resume from HANDOFF.md — restore context and continue."
+    },
+    {
+      "id": "base:brainstorm",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking",
+        "discovery"
+      ],
+      "path": "modules/base/commands/brainstorm.md",
+      "description": "Collaborative discovery before planning — explore the problem space and produce a structured brainstorm document"
+    },
+    {
+      "id": "base:panel",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking",
+        "review"
+      ],
+      "path": "modules/base/commands/panel.md",
+      "description": "Multi-perspective analysis — parallel role-based evaluation of a decision, design, or plan"
+    },
+    {
+      "id": "base:grill-me",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking",
+        "interview"
+      ],
+      "path": "modules/base/commands/grill-me.md",
+      "description": "Stress-test a plan, decision, or idea with relentless questioning"
+    },
+    {
+      "id": "base:second-opinion",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "review",
+        "thinking"
+      ],
+      "path": "modules/base/commands/second-opinion.md",
+      "description": "Cheap independent second opinion — dispatch 1-2 subagents (advice + devil's advocate) before committing"
+    },
+    {
+      "id": "base:think",
+      "kit": "base",
+      "category": "general",
+      "tags": [
+        "general",
+        "thinking"
+      ],
+      "path": "modules/base/commands/think.md",
+      "description": "Deep reasoning for high-stakes decisions — panel simulation, devil's advocate, what-if, tradeoff analysis"
+    },
+    {
+      "id": "base:commit",
+      "kit": "base",
+      "category": "base",
+      "tags": [
+        "base"
+      ],
+      "path": "modules/base/commands/commit.md",
+      "description": "Stage this round's changes and hand them to a reusable commit subagent"
+    },
     {
       "id": "paper:outline-gen",
       "kit": "paper",
@@ -2869,70 +2917,110 @@
       "description": "审稿人校准"
     },
     {
+      "id": "extra:design-agent",
+      "kit": "extra",
+      "category": "general",
+      "tags": [
+        "design",
+        "agent"
+      ],
+      "path": "modules/extra/commands/design-agent.md",
+      "description": "Design a new agent persona, skill, or command"
+    },
+    {
+      "id": "extra:deepseek-summary",
+      "kit": "extra",
+      "category": "extra",
+      "tags": [
+        "extra"
+      ],
+      "path": "modules/extra/commands/deepseek-summary.md",
+      "description": "Summarize the current conversation in structured Chinese Markdown."
+    },
+    {
       "id": "code:archive",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "archive",
         "shared"
       ],
       "path": "modules/code/commands/archive.md",
-      "description": "Roll up a completed phase — shared by the lite and default workflows. Verify completion, mark PLAN.md done, update SPEC.md decisions and human docs (README/CHANGELOG) where the surface changed, then run any archival step named by the AGENTS.md workflow block"
+      "description": "Roll up a completed phase — shared by both workflows. Verify completion, mark PLAN.md done, update SPEC.md decisions and human docs (README/CHANGELOG) where the surface changed, then run any archival step named by the AGENTS.md workflow block"
     },
     {
       "id": "code:init",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "init",
-        "lite"
+        "init"
       ],
       "path": "modules/code/commands/init.md",
-      "description": "Initialize a project with the lite workflow — create SPEC.md, PLAN.md, AGENTS.md pointers, optional DESIGN.md. The four files carry all detail; no CLI tooling"
+      "description": "Initialize a project with the workflow — create SPEC.md, PLAN.md, AGENTS.md pointers, optional DESIGN.md. The four files carry all detail; no CLI tooling"
     },
     {
       "id": "code:task",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
-        "build",
-        "lite"
+        "build"
       ],
       "path": "modules/code/commands/task.md",
-      "description": "Apply the next unfinished task from PLAN.md — implement, self-review, tick the checkbox. Lite workflow build step."
+      "description": "Apply the next unfinished task from PLAN.md — implement, self-review, tick the checkbox. Workflow build step."
     },
     {
       "id": "code:pickup",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "pickup",
         "shared"
       ],
       "path": "modules/code/commands/pickup.md",
-      "description": "Check sdd workflow progress and pick up work — shared by the lite and default workflows. Reads the workflow block in AGENTS.md (written by /init-sdd or /init), then SPEC/PLAN/DESIGN/HANDOFF, and reports where we are and what's next"
+      "description": "Check sdd workflow progress and pick up work — shared by both workflows. Reads the workflow block in AGENTS.md (written by /init-sdd or /init), then SPEC/PLAN/DESIGN/HANDOFF, and reports where we are and what's next"
     },
     {
       "id": "code:rest",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "rest",
         "shared"
       ],
       "path": "modules/code/commands/rest.md",
-      "description": "Pause in-progress work without archiving — shared by the lite and default workflows. Survey per the AGENTS.md workflow block, add a parked note to PLAN.md, append HANDOFF.md, report status"
+      "description": "Pause in-progress work without archiving — shared by both workflows. Survey per the AGENTS.md workflow block, add a parked note to PLAN.md, append HANDOFF.md, report status"
     },
     {
       "id": "code:upgrade",
       "kit": "code",
-      "category": "lite",
+      "category": "code",
       "tags": [
         "upgrade",
         "shared"
       ],
       "path": "modules/code/commands/upgrade.md",
-      "description": "Upgrade a lite workflow project to the default (lightspec) workflow — keep SPEC/PLAN/DESIGN/HANDOFF, add the lightspec/ layer, migrate PLAN.md tasks into the first change's tasks.md, swap the AGENTS.md workflow block"
+      "description": "Upgrade a workflow project to the default (lightspec) workflow — keep SPEC/PLAN/DESIGN/HANDOFF, add the lightspec/ layer, migrate PLAN.md tasks into the first change's tasks.md, swap the AGENTS.md workflow block"
+    },
+    {
+      "id": "code:refine",
+      "kit": "code",
+      "category": "code",
+      "tags": [
+        "spec",
+        "clarify"
+      ],
+      "path": "modules/code/commands/refine.md",
+      "description": "Converge a rough idea into a concrete SPEC.md via structured questioning"
+    },
+    {
+      "id": "code:plan",
+      "kit": "code",
+      "category": "code",
+      "tags": [
+        "plan"
+      ],
+      "path": "modules/code/commands/plan.md",
+      "description": "Break SPEC.md into a phased PLAN.md with ordered, testable task checkboxes"
     },
     {
       "id": "spec:build",
@@ -3007,25 +3095,47 @@
       "description": "Run tests — TDD workflow or acceptance validation (sdd test stage)"
     },
     {
-      "id": "dev:code-simplify",
-      "kit": "dev",
-      "category": "dev",
+      "id": "spec:capture",
+      "kit": "spec",
+      "category": "spec",
       "tags": [
-        "simplify"
+        "archive"
       ],
-      "path": "modules/dev/commands/code-simplify.md",
-      "description": "Simplify code for clarity and maintainability — reduce complexity without changing behavior"
+      "path": "modules/spec/commands/capture.md",
+      "description": "Capture decisions, solutions, and lessons learned to docs/solutions/ with dedup"
     },
     {
-      "id": "dev:design-agent",
-      "kit": "dev",
-      "category": "dev",
+      "id": "spec:interview-me",
+      "kit": "spec",
+      "category": "spec",
       "tags": [
-        "design",
-        "agent"
+        "clarify",
+        "lightspec"
       ],
-      "path": "modules/dev/commands/design-agent.md",
-      "description": "Design a new agent persona, skill, or command"
+      "path": "modules/spec/commands/interview-me.md",
+      "description": "Extract what the user actually wants — one-question-at-a-time interview to ~95% confidence"
+    },
+    {
+      "id": "spec:idea-refine",
+      "kit": "spec",
+      "category": "spec",
+      "tags": [
+        "clarify",
+        "lightspec"
+      ],
+      "path": "modules/spec/commands/idea-refine.md",
+      "description": "Refine an idea through structured divergent and convergent thinking"
+    },
+    {
+      "id": "spec:orchestrate",
+      "kit": "spec",
+      "category": "spec",
+      "tags": [
+        "orchestrate",
+        "lightspec"
+      ],
+      "path": "modules/spec/commands/orchestrate.md",
+      "description": "Multi-agent orchestration — dispatch specialists in parallel, own acceptance assertions, synthesize"
     },
     {
       "id": "dev:ponytail",
@@ -3036,64 +3146,7 @@
         "ponytail"
       ],
       "path": "modules/dev/commands/ponytail.md",
-      "description": "Set ponytail minimal-code intensity level"
-    },
-    {
-      "id": "dev:ponytail-audit",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "review",
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/commands/ponytail-audit.md",
-      "description": "Audit entire repo for over-engineering"
-    },
-    {
-      "id": "dev:ponytail-debt",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/commands/ponytail-debt.md",
-      "description": "Harvest ponytail comments into a debt ledger"
-    },
-    {
-      "id": "dev:ponytail-gain",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/commands/ponytail-gain.md",
-      "description": "Show ponytail benchmark scoreboard"
-    },
-    {
-      "id": "dev:ponytail-help",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/commands/ponytail-help.md",
-      "description": "Ponytail quick reference card"
-    },
-    {
-      "id": "dev:ponytail-review",
-      "kit": "dev",
-      "category": "dev",
-      "tags": [
-        "review",
-        "simplify",
-        "ponytail"
-      ],
-      "path": "modules/dev/commands/ponytail-review.md",
-      "description": "Review current diff for over-engineering"
+      "description": "Ponytail minimal-code philosophy — intensity levels plus audit / debt / gain / help / review subcommands"
     }
   ],
   "mcp": []

@@ -11,35 +11,11 @@ agents. The repo is being assembled incrementally as tools are collected.
 
 ## Layout
 
-The intended structure (based on `README.md`):
-
-```
-agents/          # coding agents and their extensions/plugins
-  pi/            # pi agent (+ extensions: pi-toolkit, pi-asks, pi-board)
-  opencode/
-  reasonix/
-  zerostack/
-  dsh/
-  codex/
-  claude-code/
-persona/         # custom personas (build/general/scout/audit/plan/reviewer)
-base/            # basic tools — 内容手动挑选中 (暂空, 骨架在 code)
-  agents/        # (待填)
-  skills/        # foundation skills (e.g. grill-me, handoff)
-  commands/      # handoff, pickup
-modules          # submodule remotes — 仅记录, 不 clone
-  code/          # 轻 workflow (lite 全套, 文件驱动): conductor/slicer/maker/tester/inspector
-  spec/          # 重 workflow (SDD/lightspec): orchestrator/planner/plan-reviewer/builder/code-reviewer/documenter/releaser
-  dev/           # code-extra 池: 工作流外工具 (context7, ponytail-*, tdd, security …) — 不进 workflow preset
-  extra/         # extra 工具: 文献/ocr/翻译/格式规范 + agentkit extra 32 skills, 共 48 + agents) — 不进 workflow preset
-  paper/         # 写论文 (+ 收到 review 后修改)
-  review/        # 审稿 (论文 review)
-  research/      # 研究辅助
-docs/            # 文档 (sdd docs → docs/agentkit-sdd/)
-```
-
-> Note: most of these directories do not exist yet. They are the target layout,
-> not the current state. Do not assume a path exists without checking.
+- `harness/`: agent settings and extensions. `harness/agents.toml` is authoritative.
+- `modules/`: base, code, spec, dev, extra, util, solver, paper, review, research.
+- `persona/`: custom system prompts. `opt/`: references and optional submodules.
+- `deploy/`: Python implementation, TOML catalogs and generated exports.
+- `aikit`: unified CLI. `upstream.toml`: verified origins. `docs/`: reports and guides.
 
 ## Guidelines
 
@@ -58,4 +34,6 @@ docs/            # 文档 (sdd docs → docs/agentkit-sdd/)
 2. Check whether a directory already exists before creating files.
 3. Add or update content under the appropriate top-level directory.
 4. Keep this file in sync when the layout changes materially.
-5. Agent 配置单一真源 `harness/agents.toml`；`gen.py` 生成后 `deploy.py agents` 写目标 。
+5. Run `./aikit gen --force` after TOML changes. Never hand-edit generated exports.
+6. Run `./aikit check --quick` and preview changes with `./aikit deploy --dry-run`.
+   Do not deploy to a live target without permission.

@@ -1,6 +1,6 @@
 ---
 name: math-deep-research
-description: "Universal deep research agent team. 14-agent pipeline for rigorous academic research on any topic.
+description: "Universal deep research agent team. 14-agent pipeline for rigorous academic research on any topic."
 ---
 
 # Deep Research — Universal Academic Research Agent Team

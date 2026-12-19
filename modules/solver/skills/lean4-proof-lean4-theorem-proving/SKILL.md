@@ -15,8 +15,8 @@ description: Use when working with Lean 4 (.lean files), writing mathematical pr
 
 | **Resource** | **What You Get** | **Where to Find** |
 |--------------|------------------|-------------------|
-| **Interactive Commands** | 10 slash commands for search, analysis, optimization, repair | Type `/lean` in Claude Code ([full guide](../../COMMANDS.md)) |
-| **Automation Scripts** | 19 tools for search, verification, refactoring, repair | Plugin `scripts/` directory ([scripts/README.md](../../scripts/README.md)) |
+| **Interactive Commands** | Search, analysis and repair | Optional upstream plugin; not bundled with AiKit |
+| **Automation Scripts** | Search, verification and refactoring | Optional upstream plugin; not bundled with AiKit |
 | **Subagents** | 4 specialized agents for batch tasks (optional) | [subagent-workflows.md](references/subagent-workflows.md) |
 | **LSP Server** | 30x faster feedback with instant proof state (optional) | [lean-lsp-server.md](references/lean-lsp-server.md) |
 | **Reference Files** | 18 detailed guides (phrasebook, tactics, patterns, errors, repair, performance) | [List below](#reference-files) |
@@ -29,9 +29,9 @@ Use for ANY Lean 4 development: pure/applied math, program verification, mathlib
 
 ## Tools & Workflows
 
-**7 slash commands** for search, analysis, and optimization - type `/lean` in Claude Code. See [COMMANDS.md](../../COMMANDS.md) for full guide with examples and workflows.
+Use `/lean` only when the host exposes the optional plugin.
 
-**16 automation scripts** for search, verification, and refactoring. See [scripts/README.md](../../scripts/README.md) for complete documentation.
+Check the installed plugin for available scripts before using them.
 
 **Lean LSP Server** (optional) provides 30x faster feedback with instant proof state and parallel tactic testing. See [lean-lsp-server.md](references/lean-lsp-server.md) for setup and workflows.
 

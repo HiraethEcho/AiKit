@@ -51,7 +51,7 @@ export default function (pi: ExtensionAPI): void {
 // ── Subagent tool ─────────────────────────────────────────────────────────
 
 function registerSubagentTool(pi: ExtensionAPI): void {
-  pi.registerTool({
+  pi.registerTool<typeof SubagentParamsSchema, unknown>({
     name: "subagent",
     label: "Subagent",
     description:
@@ -164,6 +164,7 @@ function registerSubagentTool(pi: ExtensionAPI): void {
           }, undefined, undefined, ctx).catch(() => {});
           return {
             content: [{ type: "text" as const, text: `Async subagent "${defaultAgent ?? "general"}" started.` }],
+            details: undefined,
           };
         }
 
@@ -192,6 +193,7 @@ function registerSubagentTool(pi: ExtensionAPI): void {
       return {
         content: [{ type: "text" as const, text: "Missing prompt or calls parameter" }],
         isError: true,
+        details: undefined,
       };
     },
 
@@ -212,7 +214,7 @@ function registerSubagentTool(pi: ExtensionAPI): void {
       const text = new Text("", 0, 0);
       const renderContext = {
         expanded,
-        state: (context as Record<string, unknown>)?.state ?? {},
+        state: context?.state ?? {},
         invalidate: () => {},
       };
       (context as Record<string, unknown>).lastComponent = text;
@@ -272,13 +274,10 @@ function registerRoleCommand(pi: ExtensionAPI): void {
   });
 
   // Apply role to each turn
-  pi.on("before_agent_start", async (event: any, ctx: ExtensionContext) => {
+  pi.on("before_agent_start", async (event, ctx) => {
     if (!activeRole) return undefined;
     setRoleStatus(ctx);
-    return {
-      systemPrompt: activeRole.systemPrompt || undefined,
-      model: activeRole.model || undefined,
-    };
+    event.systemPromptOptions.sections.agent_role = activeRole.systemPrompt ?? "";
   });
 
   // Filter tools per role

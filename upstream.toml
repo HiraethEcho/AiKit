@@ -1,0 +1,8 @@
+# Adapted copies require manual review. Never update files from a network check.
+# opt/ submodules use .gitmodules + the index as the source of truth.
+[ponytail]
+repo = "DietrichGebert/ponytail"
+revision = "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
+mode = "adapted"
+path = "modules/dev/skills/ponytail"
+related = ["modules/dev/skills/ponytail-task-to-pr", "modules/dev/commands/ponytail.md"]

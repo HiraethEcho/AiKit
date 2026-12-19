@@ -16,14 +16,9 @@ const RTK_ICON = "\u{F04E5}";
 // ── Constants ──────────────────────────────────────────────────────────────
 
 const REWRITE_TIMEOUT_MS = 2_000;
-const RTK_SYSTEM_PROMPT = `# RTK — token-optimized command wrapper
-
-Prefix shell commands with \`rtk\` (e.g. \`rtk git status\`). RTK compacts output for git, gh, cargo, npm/pnpm/yarn/bun, tsc, lint, vitest/jest/playwright, docker, kubectl, ls, grep, prisma — and passes anything else through unchanged, so it's always safe.
-
-Prefix EVERY segment in a chain, not just the first:
-\`rtk git add . && rtk git commit -m "msg" && rtk git push\`
-
-RTK also has filtering subcommands the auto-rewriter won't add — reach for these yourself when useful: \`rtk err <cmd>\` (errors only), \`rtk summary <cmd>\`, \`rtk log <file>\` (dedup), \`rtk json <file>\` (structure), \`rtk test <cmd>\` (failures only), \`rtk gain\` (savings stats).`;
+const RTK_SYSTEM_PROMPT = `Prefix every shell command, including each pipeline or chain segment, with rtk.
+Example: rtk git status && rtk git diff
+For compact output: rtk err, summary, log, json, test or gain. Preserve exact output when required.`;
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -77,11 +72,10 @@ export default function registerRtk(pi: ExtensionAPI, initialEnabled?: boolean) 
 
 	// ── System prompt injection ───────────────────────────────────────────
 	pi.on("before_agent_start", async (event) => {
-		if (!t.isEnabled()) return undefined;
+		if (!t.isEnabled() || process.env.RTK_DISABLED === "1") return;
 		const available = await checkRtk();
 		if (!available) return undefined;
-		const existing = event.systemPrompt ?? "";
-		return { systemPrompt: `${RTK_SYSTEM_PROMPT}\n\n${existing}` };
+		event.systemPromptOptions.sections.rtk = RTK_SYSTEM_PROMPT;
 	});
 
 	// ── Bash command rewriting ────────────────────────────────────────────

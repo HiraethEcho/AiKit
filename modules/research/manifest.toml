@@ -207,3 +207,17 @@ category = "math"
 tags = ['research', 'teach']
 path = "modules/research/agents/teacher.md"
 description = "基于 Zotero 讲解"
+
+[[skills]]
+id = "math-paper-reading"
+category = "research"
+tags = ["research"]
+path = "modules/research/skills/math-paper-reading"
+description = "Route mathematical paper-reading tasks through structured extraction, dependency analysis, deep reading, literature search, and reference management modules."
+
+[[skills]]
+id = "math-research-report"
+category = "research"
+tags = ["research"]
+path = "modules/research/skills/math-research-report"
+description = "Prepare concise mathematical research reports for an advisor, collaborators, or a seminar from existing drafts, notes, or formalizations"

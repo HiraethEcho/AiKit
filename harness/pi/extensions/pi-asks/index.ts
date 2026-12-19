@@ -69,11 +69,12 @@ export default function (pi: ExtensionAPI): void {
   // Bus: handle subagent ask requests
   unsubscribes.push(getBus().on(Events.ASK_REQUEST, async (payload: unknown) => {
     const data = payload as { source: string; requestId: string; questions: Question[] };
-    if (!currentCtx?.ui) return;
+    if (currentCtx?.mode !== "tui" || !data.questions?.length) return;
     const result = await runAskUIWithNotify(currentCtx, data.questions);
     getBus().emit(Events.ASK_RESPONSE, {
       requestId: data.requestId,
       cancelled: result.cancelled,
+      note: result.note,
       results: result.answers.map(a => ({
         id: a.id,
         value: a.value,
@@ -88,38 +89,43 @@ export default function (pi: ExtensionAPI): void {
 
   pi.on("session_shutdown", () => {
     cancelAskNotify();
+    currentCtx = undefined;
     unsubscribes.forEach(fn => fn());
     unsubscribes.length = 0;
   });
 
   // Register ask tool
-  pi.registerTool({
+  pi.registerTool<typeof AskParams, Omit<AskResult, "questions"> & { questions?: Question[] } | undefined>({
     name: "ask",
     label: "Ask",
     description:
       "Ask the user one or more questions. Use for clarifying requirements, getting preferences, or confirming decisions. Shows a TUI list for single questions or tabbed interface for multiple.",
     parameters: AskParams,
 
-    async execute(_id: string, params: AskParamsT, _signal, _onUpdate, ctx: ExtensionContext) {
-      if (!ctx.hasUI) {
+    async execute(_id: string, params: AskParamsT, signal, _onUpdate, ctx: ExtensionContext) {
+      if (signal?.aborted) throw new Error("Question cancelled");
+      if (new Set(params.questions.map(q => q.id)).size !== params.questions.length) {
+        throw new Error("Question IDs must be unique");
+      }
+      if (!ctx.hasUI || (ctx.mode === "rpc" && process.env.PI_SUBAGENT_SOCKET)) {
         // Headless: connect via socket (subagent path)
         const requestId = randomUUID();
         const socketPath = process.env.PI_SUBAGENT_SOCKET;
         if (!socketPath) {
-          return { content: [{ type: "text" as const, text: "No UI available and no socket bridge" }], isError: true };
+          return { content: [{ type: "text" as const, text: "No UI available and no socket bridge" }], isError: true, details: undefined };
         }
-        const response = await askViaSocket(socketPath, requestId, params.questions);
+        const response = await askViaSocket(socketPath, requestId, params.questions, signal);
         if (response.cancelled) {
           return { content: [{ type: "text" as const, text: "User cancelled." }], details: { answers: [], cancelled: true } };
         }
-        const lines = response.answers.map((a: any) => `${a.id}: ${a.label}`);
+        const lines = response.answers.map(a => `${a.id}: ${a.label}`);
         if (response.note) lines.push(`Note: ${response.note}`);
         return { content: [{ type: "text" as const, text: lines.join("\n") }], details: { answers: response.answers, cancelled: false, ...(response.note ? { note: response.note } : {}) } };
       }
 
-      // TUI mode
+      // Interactive modes
       if (params.questions.length === 0) {
-        return { content: [{ type: "text" as const, text: "No questions provided" }], isError: true };
+        return { content: [{ type: "text" as const, text: "No questions provided" }], isError: true, details: undefined };
       }
 
       const questions: Question[] = params.questions.map((q, i) => ({
@@ -128,7 +134,9 @@ export default function (pi: ExtensionAPI): void {
         allowOther: q.allowOther !== false,
       }));
 
-      const result = await runAskUIWithNotify(ctx, questions);
+      const result = ctx.mode === "rpc"
+        ? await askRpc(ctx, questions, signal)
+        : await runAskUIWithNotify(ctx, questions, signal);
       if (result.cancelled) {
         return { content: [{ type: "text" as const, text: "User cancelled." }], details: result };
       }
@@ -140,26 +148,52 @@ export default function (pi: ExtensionAPI): void {
       return { content: [{ type: "text" as const, text: lines.join("\n") }], details: result };
     },
 
-    renderCall(args: unknown, theme: any): any {
-      const qs = ((args as any)?.questions as any[]) || [];
+    renderCall(args, theme) {
+      const qs = args?.questions ?? [];
       let text = theme.fg("toolTitle", theme.bold("ask "));
       text += theme.fg("muted", `${qs.length} question${qs.length !== 1 ? "s" : ""}`);
       return new Text(text, 0, 0);
     },
 
-    renderResult(result: any, _options: any, theme: any): any {
+    renderResult(result, _options, theme) {
       const details = result?.details;
       if (!details) {
-        const t = result?.content?.[0]?.text; return new Text(t ? String(t) : "", 0, 0);
+        const first = result.content[0];
+        return new Text(first?.type === "text" ? first.text : "", 0, 0);
       }
       if (details.cancelled) return new Text(theme.fg("warning", "Cancelled"), 0, 0);
-      const lines = (details.answers || []).map((a: any) =>
+      const lines = details.answers.map(a =>
         `${theme.fg("success", "✓ ")}${theme.fg("accent", a.id)}: ${a.wasCustom ? theme.fg("muted", "(wrote) ") + a.label : `${a.index}. ${a.label}`}`
       );
       if (details.note) lines.push(`${theme.fg("muted", "Note: ")}${theme.fg("accent", details.note)}`);
       return new Text(lines.join("\n"), 0, 0);
     },
   });
+}
+
+// RPC supports native dialogs but not custom terminal components.
+async function askRpc(ctx: ExtensionContext, questions: Question[], signal?: AbortSignal): Promise<AskResult> {
+  const answers: Answer[] = [];
+  const cancelled = { questions, answers: [], cancelled: true };
+  for (const q of questions) {
+    const title = [q.prompt, q.description].filter(Boolean).join("\n");
+    const choices = q.options.map((o, i) =>
+      `${i + 1}. ${o.label}${i === q.recommended ? " (Recommended)" : ""}${o.description ? ": " + o.description : ""}`);
+    if (q.allowOther) choices.push("Type something.");
+    const choice = await ctx.ui.select(title, choices, { signal });
+    if (choice === undefined || signal?.aborted) return cancelled;
+    const i = choices.indexOf(choice);
+    if (i < 0) return cancelled;
+    const option = q.options[i];
+    if (option) {
+      answers.push({ id: q.id, value: option.value, label: option.label, index: i + 1, wasCustom: false });
+    } else {
+      const value = await ctx.ui.input(q.prompt, "", { signal });
+      if (!value?.trim() || signal?.aborted) return cancelled;
+      answers.push({ id: q.id, value, label: value, wasCustom: true });
+    }
+  }
+  return { questions, answers, cancelled: false };
 }
 
 // ── TUI helper ────────────────────────────────────────────────────────────
@@ -169,23 +203,23 @@ export default function (pi: ExtensionAPI): void {
  * a question waits for input, and the pending notification is dropped as soon
  * as the UI closes (answered or cancelled).
  */
-async function runAskUIWithNotify(ctx: ExtensionContext, questions: Question[]): Promise<AskResult> {
+async function runAskUIWithNotify(ctx: ExtensionContext, questions: Question[], signal?: AbortSignal): Promise<AskResult> {
   scheduleAskNotify("Pi", askNotifyBody(questions));
   try {
-    return await runAskUI(ctx, questions);
+    return await runAskUI(ctx, questions, signal);
   } finally {
     cancelAskNotify();
   }
 }
 
 function askNotifyBody(questions: Question[]): string {
-  const first = (questions[0]?.prompt ?? "").replace(/\s+/g, " ").trim();
+  const first = (questions[0]?.prompt ?? "").replace(/[\s\x00-\x1f\x7f-\x9f]+/g, " ").trim();
   const body = first.length > 120 ? `${first.slice(0, 117)}…` : first;
   const text = body || "A question needs your answer";
   return questions.length > 1 ? `${questions.length} questions: ${text}` : text;
 }
 
-async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<AskResult> {
+async function runAskUI(ctx: ExtensionContext, questions: Question[], signal?: AbortSignal): Promise<AskResult> {
   const isMulti = questions.length > 1;
   const totalTabs = questions.length + 1; // + Submit
 
@@ -195,6 +229,7 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
     let inputMode = false;
     let inputQuestionId: string | null = null;
     let cachedLines: string[] | undefined;
+    let cachedWidth = 0;
     const answers = new Map<string, Answer>();
     let note = "";
     let confirmCancel = false;
@@ -213,7 +248,15 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
 
     function refresh() { cachedLines = undefined; tui.requestRender(); }
 
+    let closed = false;
+    const abort = () => submit(true);
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) queueMicrotask(abort);
+
     function submit(cancelled: boolean) {
+      if (closed) return;
+      closed = true;
+      signal?.removeEventListener("abort", abort);
       done({ questions, answers: Array.from(answers.values()), cancelled, note: note.trim() || undefined });
     }
 
@@ -276,6 +319,7 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
     };
 
     function handleInput(data: string) {
+      if (matchesKey(data, "ctrl+c")) return abort();
       if (inputMode) {
         if (matchesKey(data, Key.escape)) {
           if (inputQuestionId === "__note__") {
@@ -299,6 +343,7 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
       if (matchesKey(data, Key.down)) { optionIndex = Math.min(opts.length - 1, optionIndex + 1); refresh(); return; }
       if (matchesKey(data, Key.enter) && q) {
         const opt = opts[optionIndex];
+        if (!opt) return;
         if (opt.isOther) { inputMode = true; inputQuestionId = q.id; editor.setText(""); refresh(); return; }
         answers.set(q.id, { id: q.id, value: opt.value, label: opt.label, wasCustom: false, index: optionIndex + 1 });
         advanceAfterAnswer(); return;
@@ -310,7 +355,8 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
     }
 
     function render(width: number): string[] {
-      if (cachedLines) return cachedLines;
+      if (cachedLines && cachedWidth === width) return cachedLines;
+      cachedWidth = width;
       const lines: string[] = [];
       const rw = Math.max(1, width);
       const q = currentQuestion();
@@ -392,7 +438,8 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
           let label = `${i + 1}. ${opts[i].label}`;
           if (q.recommended === i) label += " " + theme.fg("success", "(Recommended)");
           addWP(prefix, theme.fg(sel ? "accent" : "text", label));
-          if (opts[i].description) addWP("     ", theme.fg("muted", opts[i].description));
+          const description = opts[i].description;
+          if (description) addWP("     ", theme.fg("muted", description));
         }
       }
 
@@ -407,38 +454,54 @@ async function runAskUI(ctx: ExtensionContext, questions: Question[]): Promise<A
       return lines;
     }
 
-    return { render, invalidate: () => { cachedLines = undefined; }, handleInput };
+    return {
+      render, handleInput,
+      invalidate() { cachedLines = undefined; editor.invalidate(); },
+      dispose() { signal?.removeEventListener("abort", abort); },
+    };
   });
 }
 
 // ── Socket bridge (headless subagent path) ─────────────────────────────────
 
-async function askViaSocket(socketPath: string, requestId: string, questions: QuestionItem[]): Promise<{ cancelled: boolean; answers: Answer[]; note?: string }> {
+async function askViaSocket(socketPath: string, requestId: string, questions: Static<typeof QuestionItem>[], signal?: AbortSignal): Promise<{ cancelled: boolean; answers: Answer[]; note?: string }> {
   return new Promise<{ cancelled: boolean; answers: Answer[]; note?: string }>((resolve) => {
     let resolved = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = (r: { cancelled: boolean; answers: Answer[]; note?: string }) => { if (resolved) return; resolved = true; if (timer) clearTimeout(timer); resolve(r); };
+    const abort = () => finish({ cancelled: true, answers: [] });
+    function finish(result: Pick<AskResult, "cancelled" | "answers" | "note">) {
+      if (resolved) return;
+      resolved = true;
+      if (timer) clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      socket.destroy();
+      resolve(result);
+    }
     const socket = connect(socketPath, () => {
       socket.write(JSON.stringify({ type: "ask_request", requestId, questions }) + "\n");
     });
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) return abort();
     let buf = "";
-    socket.on("data", (data: Buffer) => {
-      buf += data.toString();
+    socket.setEncoding("utf8");
+    socket.on("data", (data: string) => {
+      buf += data;
+      if (buf.length > 1_048_576) return abort();
       const lines = buf.split("\n");
       buf = lines.pop() ?? "";
       for (const line of lines) {
         try {
           const msg = JSON.parse(line);
           if (msg.type === "ask_response" && msg.requestId === requestId) {
-            socket.end();
+            if (!Array.isArray(msg.results)) return abort();
             finish({ cancelled: msg.cancelled, answers: msg.results, ...(msg.note ? { note: msg.note } : {}) });
           }
         } catch { /* ignore */ }
       }
     });
-    socket.on("error", () => finish({ cancelled: true, answers: [] }));
-    socket.on("close", () => finish({ cancelled: true, answers: [] }));
-    timer = setTimeout(() => { socket.end(); finish({ cancelled: true, answers: [] }); }, 5 * 60 * 1000);
+    socket.on("error", abort);
+    socket.on("close", abort);
+    timer = setTimeout(abort, 5 * 60 * 1000);
     timer.unref();
   });
 }

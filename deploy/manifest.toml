@@ -4,6 +4,9 @@
 
 version = "1.0"
 includes = [
+  "modules/base/manifest.toml",
+  "modules/util/manifest.toml",
+  "modules/solver/manifest.toml",
   "modules/paper/manifest.toml",
   "modules/research/manifest.toml",
   "modules/review/manifest.toml",

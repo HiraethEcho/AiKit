@@ -17,6 +17,8 @@ Usage:
 import argparse
 import json
 import pathlib
+import shutil
+import tempfile
 import tomllib
 from datetime import datetime
 
@@ -105,7 +107,7 @@ def load_presets() -> list[dict]:
         for inc in root_data.get("includes", []):
             p = ROOT / inc
             if not p.exists():
-                continue
+                raise ValueError(f"missing preset include: {inc}")
             data = _load_toml(p)
             qualifier = p.parent.name
             for pre in data.get("preset", []):
@@ -124,6 +126,32 @@ def load_presets() -> list[dict]:
                 item["_kit"] = kit
                 item["_id"] = f"{kit}:{pre['id']}"
                 out.append(item)
+    # Flatten inherited selections here so all export formats remain self-contained.
+    by_id = {p["_id"]: p for p in out}
+    if len(by_id) != len(out):
+        raise ValueError("duplicate preset id")
+
+    def inherit(p, stack=()):
+        if p["_id"] in stack:
+            raise ValueError("cyclic preset: " + " -> ".join((*stack, p["_id"])))
+        for pid in p.get("extends", []):
+            if pid not in by_id:
+                raise ValueError(f"unknown parent preset: {pid}")
+            parent = by_id[pid]
+            inherit(parent, (*stack, p["_id"]))
+            for sec in SECTIONS:
+                refs = p.setdefault(sec, [])
+                for ref in parent.get(sec, []):
+                    if ":" not in ref and parent["_kit"]:
+                        ref = f"{parent['_kit']}:{ref}"
+                    if ref not in refs:
+                        refs.append(ref)
+            if parent.get("kits"):
+                p["kits"] = list(dict.fromkeys(p.get("kits", []) + parent["kits"]))
+        p.pop("extends", None)
+
+    for p in out:
+        inherit(p)
     return out
 
 
@@ -146,7 +174,9 @@ def expand_preset(preset: dict, manifest: dict) -> list[dict]:
     for sec in SECTIONS:
         for ref in preset.get(sec, []):
             hit = _resolve_ref(ref, manifest, sec, preset["_kit"])
-            if hit and hit not in out:
+            if not hit:
+                raise ValueError(f"preset {preset['_id']}: bad ref {sec}:{ref}")
+            if hit not in out:
                 out.append(hit)
     return out
 
@@ -160,10 +190,10 @@ def _resolve_ref(ref: str, manifest: dict, section: str, kit: str | None = None)
     for e in entries:
         if e["_qual_id"] == ref:
             return e
-    for e in entries:
-        if e["_qual_id"].endswith(":" + ref):
-            return e
-    return None
+    matches = [e for e in entries if e["id"] == ref]
+    if len(matches) > 1:
+        raise ValueError(f"ambiguous {section} reference: {ref}; use kit:id")
+    return matches[0] if matches else None
 
 
 def expand_presets_by_id(preset_ids: list[str], manifest, presets) -> list[dict]:
@@ -171,7 +201,7 @@ def expand_presets_by_id(preset_ids: list[str], manifest, presets) -> list[dict]
     for pid in preset_ids:
         pre = next((x for x in presets if x["_id"] == pid), None)
         if pre is None:
-            raise SystemExit(f"bad preset ref: {pid}")
+            raise ValueError(f"bad preset ref: {pid}")
         for e in expand_preset(pre, manifest):
             if e not in out:
                 out.append(e)
@@ -183,7 +213,7 @@ def mcp_json_data(agents_cfg: dict) -> dict:
     return {"mcpServers": servers}
 
 
-def render_pi_settings() -> dict:
+def render_pi_settings(preset_ids: list[str] | None = None) -> dict:
     agents_cfg = load_agents()
     pi = agents_cfg.get("pi", {})
     if not pi:
@@ -196,8 +226,8 @@ def render_pi_settings() -> dict:
     packages = []
     for p in pi.get("packages", []):
         kind = p.get("type")
-        if kind == "npm":
-            packages.append("npm:" + p["name"])
+        if kind in ("npm", "git"):
+            packages.append(kind + ":" + p["name"])
         elif kind == "local":
             packages.append(str((ROOT / p["path"]).resolve()))
         else:
@@ -206,17 +236,12 @@ def render_pi_settings() -> dict:
 
     manifest = load_manifest()
     presets = load_presets()
-    skills = []
-    for pid in pi.get("skills", {}).get("presets", []):
-        pre = next((x for x in presets if x["_id"] == pid), None)
-        if pre is None:
-            raise SystemExit(f"bad preset ref: {pid}")
-        for e in expand_preset(pre, manifest):
-            if e["_sec"] == "skills":
-                skills.append(e["path"].replace("/skills/", "/"))
-    data["skills"] = sorted(set(skills))
-    data["prompts"] = [str((ROOT / d).resolve()) for d in pi.get("commands", {}).get("dirs", [])]
-    data["mcp"] = list(pi.get("mcp", {}).get("names", []))
+    if preset_ids is None:
+        preset_ids = pi.get("skills", {}).get("presets", [])
+    selected = expand_presets_by_id(preset_ids, manifest, presets)
+    for sec, key in (("skills", "skills"), ("commands", "prompts")):
+        data[key] = sorted({str((ROOT / e["path"]).resolve()) for e in selected if e["_sec"] == sec})
+    data["prompts"].extend(str((ROOT / d).resolve()) for d in pi.get("commands", {}).get("dirs", []))
     return data
 
 
@@ -261,10 +286,17 @@ def build_data():
     return manifest_data, presets_data, agents
 
 
-def _atomic_write(path: pathlib.Path, text: str):
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+def _atomic_write(path: pathlib.Path, text: str, *, private=False):
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as stream:
+        tmp = pathlib.Path(stream.name)
+        try:
+            stream.write(text)
+            stream.close()
+            if not private:
+                tmp.chmod(0o644)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- lua gen
@@ -286,56 +318,8 @@ def lua_repr(obj) -> str:
 
 
 def lua_string(s: str) -> str:
-    if "\n" in s or "]]" in s:
-        level = 1
-        while ("]" * level) in s:
-            level += 1
-        return f"[{'='*level}[\n{s}\n]{'='*level}]"
     esc = s.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
     return f'"{esc}"'
-
-
-def gen_lua(force: bool = False, backup: bool = False):
-    manifest_data, presets_data, agents = build_data()
-    files = {
-        "manifest.lua": manifest_data,
-        "preset.lua": presets_data,
-        "agents.lua": agents,
-    }
-    for name, data in files.items():
-        path = DEPLOY / name
-        if path.exists() and not force:
-            print(f"skip: {name} already exists (use --force to regenerate)")
-            continue
-        if backup and path.exists():
-            backup_path = path.with_suffix(path.suffix + f".bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
-            path.rename(backup_path)
-            print(f"backup: {name} -> {backup_path.name}")
-        src = name.replace(".lua", ".toml")
-        header = f"-- GENERATED FROM {src} by gen.py. DO NOT EDIT.\n"
-        body = lua_repr(data)
-        _atomic_write(path, header + "return " + body + "\n")
-        print(f"gen: {name}")
-
-
-def gen_json(force: bool = False, backup: bool = False):
-    manifest_data, presets_data, agents = build_data()
-    files = {
-        "manifest.json": manifest_data,
-        "preset.json": presets_data,
-        "agents.json": agents,
-    }
-    for name, data in files.items():
-        path = DEPLOY / name
-        if path.exists() and not force:
-            print(f"skip: {name} already exists (use --force to regenerate)")
-            continue
-        if backup and path.exists():
-            backup_path = path.with_suffix(path.suffix + f".bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
-            path.rename(backup_path)
-            print(f"backup: {name} -> {backup_path.name}")
-        _atomic_write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-        print(f"gen: {name}")
 
 
 # minimal YAML emitter (zero-dep, only for generated sidecar files)
@@ -389,34 +373,41 @@ def _yaml_dump(data: dict) -> str:
     return _yaml_block(data)
 
 
-def gen_yaml(force: bool = False, backup: bool = False):
-    manifest_data, presets_data, agents = build_data()
-    files = {
-        "manifest.yaml": ("deploy/manifest.toml / preset.toml", manifest_data),
-        "preset.yaml": ("deploy/preset.toml", presets_data),
-        "agents.yaml": ("harness/agents.toml", agents),
-    }
-    for name, (src, data) in files.items():
-        path = DEPLOY / name
-        if path.exists() and not force:
-            print(f"skip: {name} already exists (use --force to regenerate)")
-            continue
-        if backup and path.exists():
-            backup_path = path.with_suffix(path.suffix + f".bak-{datetime.now().strftime('%Y%m%d-%H%M%S')}")
-            path.rename(backup_path)
-            print(f"backup: {name} -> {backup_path.name}")
-        header = f"# GENERATED FROM {src} by gen.py. DO NOT EDIT.\n"
-        _atomic_write(path, header + _yaml_dump(data))
-        print(f"gen: {name}")
+def outputs(fmt="all"):
+    """Single rendering path for both generation and read-only drift checks."""
+    for name, data in zip(("manifest", "preset", "agents"), build_data()):
+        source = "harness/agents.toml" if name == "agents" else f"deploy/{name}.toml"
+        header = f"GENERATED FROM {source} by gen.py. DO NOT EDIT.\n"
+        if fmt in ("all", "json"):
+            yield DEPLOY / f"{name}.json", json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        if fmt in ("all", "lua"):
+            yield DEPLOY / f"{name}.lua", "-- " + header + "return " + lua_repr(data) + "\n"
+        if fmt in ("all", "yaml"):
+            yield DEPLOY / f"{name}.yaml", "# " + header + _yaml_dump(data)
 
 
-def gen(fmt: str, force: bool = False, backup: bool = False):
-    if fmt in ("lua", "all"):
-        gen_lua(force, backup)
-    if fmt in ("json", "all"):
-        gen_json(force, backup)
-    if fmt in ("yaml", "all"):
-        gen_yaml(force, backup)
+def check_generated():
+    stale = [p.name for p, body in outputs() if not p.is_file() or p.read_bytes() != body.encode()]
+    if stale:
+        print("[FAIL] stale exports:", ", ".join(stale))
+        return 1
+    print("[OK] 9 generated exports")
+    return 0
+
+
+def gen(fmt="all", force=False, backup=False):
+    for path, body in outputs(fmt):
+        if path.exists():
+            if path.read_text() == body:
+                continue
+            if not force:
+                print(f"skip: {path.name} exists (use --force)")
+                continue
+            if backup:
+                stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+                shutil.copy2(path, path.with_name(path.name + ".bak-" + stamp))
+        _atomic_write(path, body)
+        print(f"gen: {path.name}")
 
 
 def main():
@@ -427,7 +418,10 @@ def main():
                     help="force regeneration even if files exist")
     ap.add_argument("--backup", action="store_true",
                     help="backup existing files before overwriting")
+    ap.add_argument("--check", action="store_true", help="compare all exports without writing")
     args = ap.parse_args()
+    if args.check:
+        raise SystemExit(check_generated())
     gen(args.format, args.force, args.backup)
 
 

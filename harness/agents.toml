@@ -6,7 +6,7 @@ version = "1.0"
 
 # [agents] — Phase 1 资源: 部署到 <project>/.agents/ 或 ~/.agents/
 [agents]
-presets = ["full"]
+presets = ["minimal"]
 
 # [agents.mcp] — 渲染为 <target>/.agents/mcp.json (mcpServers) — 仅 opencode 读;
 # pi 内置只读 ~/.pi/agent/mcp.json 与 ./.pi/mcp.json, 用 `pi mcp add` 手工加
@@ -23,18 +23,14 @@ template = "harness/pi/settings.example.json"
 project_target = ".pi/settings.json"
 global_target = ".pi/agent/settings.json"
 
-# packages: type=local → path 展开为 <repo-root>/<path>; type=npm → name 加 npm: 前缀
+# Active Pi packages only. Other extensions remain available in the backup.
 [[pi.packages]]
 type = "local"
-path = "harness/pi/extensions/pi-agents"
+path = "harness/pi/extensions/pi-toolkit"
 
 [[pi.packages]]
 type = "local"
-path = "harness/pi/extensions/pi-tasks"
-
-[[pi.packages]]
-type = "local"
-path = "harness/pi/extensions/pi-pane"
+path = "harness/pi/extensions/pi-footer"
 
 [[pi.packages]]
 type = "local"
@@ -42,46 +38,28 @@ path = "harness/pi/extensions/pi-asks"
 
 [[pi.packages]]
 type = "local"
-path = "harness/pi/extensions/pi-context-mode"
+path = "harness/pi/extensions/pi-board"
 
 [[pi.packages]]
 type = "npm"
-name = "pi-dsh-minimal"
+name = "pi-herdr-agents"
+
+[[pi.packages]]
+type = "git"
+name = "github.com/Andy8647/pi-tidy"
 
 [[pi.packages]]
 type = "npm"
-name = "pi-deepseek-search"
-
-[[pi.packages]]
-type = "npm"
-name = "pi-vision-tool"
-
-[[pi.packages]]
-type = "npm"
-name = "@tintinweb/pi-subagents"
-
-[[pi.packages]]
-type = "npm"
-name = "pi-opencode-go-cache"
-
-[[pi.packages]]
-type = "npm"
-name = "pi-ocgo-usage"
+name = "@ollama/pi-web-search"
 
 # pi skills: preset 引用 manifest preset → 展开为该 preset 全部 skills
 [pi.skills]
-presets = ["full"]
+presets = ["minimal"]
 
-# pi commands: 部署为 pi settings 的 prompts 目录 (绝对路径)
-# ⚠ 下面两个目录在仓库里不存在 (旧布局遗留), prompts 指向空目录 = no-op
+# Prompt files come from the selected preset. Optional extra directories:
 [pi.commands]
-dirs = ["codekit/commands", "base/commands"]
+dirs = []
 
-# pi mcp: 部署为 pi settings 的 mcp 名称
-# ⚠ pi 1.0 无 "mcp" 设置键 → 此处渲染为 no-op. pi 的 server 在 ~/.pi/agent/mcp.json
-#   里手工维护 (directTools 也不认, 内置用 exposure = "direct"). 见 harness/universal/readme.md
-[pi.mcp]
-names = ["codegraph"]
-
+# Pi MCP is managed separately via pi mcp, not a settings.json key.
 # [opencode] — 占位, 后续 agent 配置
 [opencode]

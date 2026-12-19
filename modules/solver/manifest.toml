@@ -1,0 +1,8 @@
+version = "1.0"
+
+[[skills]]
+id = "lean4-proof-lean4-theorem-proving"
+category = "solver"
+tags = ["solver"]
+path = "modules/solver/skills/lean4-proof-lean4-theorem-proving"
+description = "Develop and check Lean 4 proofs, resolve typeclass errors and search mathlib."

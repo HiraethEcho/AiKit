@@ -13,9 +13,9 @@ import registerTools from "./tools.ts";
 import registerRtk from "./rtk.ts";
 import registerToon from "./toon.ts";
 import registerTerse from "./terse.ts";
-import { registerSafeBash } from "./safe-bash.ts";
 import registerAgentCommands from "./cmds.ts";
 import registerRoles from "./roles.ts";
+import registerDiagnostics from "./diagnostics.ts";
 
 export default function piToolkit(pi: ExtensionAPI) {
   const cfg = loadConfig();
@@ -27,7 +27,7 @@ export default function piToolkit(pi: ExtensionAPI) {
   registerRtk(pi, cfg.rtk);
   registerToon(pi, cfg.toon);
   registerTerse(pi, cfg.terse);
-  registerSafeBash(pi, cfg["safe-bash"]);
   registerAgentCommands(pi, cfg["cmds"]);
   registerRoles(pi, cfg);
+  registerDiagnostics(pi);
 }

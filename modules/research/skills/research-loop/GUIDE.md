@@ -12,7 +12,7 @@ Math Lite 是一个极简的三模块数学研究工具包，完全由文档组�
 
 ```
 math-lite/
-├── SKILL.md        # 空文件（0 行）
+├── SKILL.md        # 阶段入口
 ├── survey.md       # 文献综述模块（126 行）
 ├── tackle.md       # 猜想-证明循环模块（191 行）
 └── summary.md      # 结果汇总模块（136 行）
@@ -116,5 +116,5 @@ NN-stuck-summary.md    # 卡点汇总
 
 - 极简设计——无自动化、无流水线、无多 agent 协作
 - 适合个人研究工作流跟踪，不适合大规模研究项目
-- SKILL.md 为空文件；实际内容在 survey.md, tackle.md, summary.md
+- SKILL.md 是阶段入口；实际内容在 survey.md, tackle.md, summary.md
 - 文件命名约定是核心——确保正确的阅读顺序

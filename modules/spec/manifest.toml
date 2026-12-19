@@ -223,26 +223,26 @@ description = "Run tests — TDD workflow or acceptance validation (sdd test sta
 id = "capture"
 category = "spec"
 tags = ["archive"]
-path = "modules/spec/commands/capture"
+path = "modules/spec/commands/capture.md"
 description = "Capture decisions, solutions, and lessons learned to docs/solutions/ with dedup"
 
 [[commands]]
 id = "interview-me"
 category = "spec"
 tags = ["clarify", "lightspec"]
-path = "modules/spec/commands/interview-me"
+path = "modules/spec/commands/interview-me.md"
 description = "Extract what the user actually wants — one-question-at-a-time interview to ~95% confidence"
 
 [[commands]]
 id = "idea-refine"
 category = "spec"
 tags = ["clarify", "lightspec"]
-path = "modules/spec/commands/idea-refine"
+path = "modules/spec/commands/idea-refine.md"
 description = "Refine an idea through structured divergent and convergent thinking"
 
 [[commands]]
 id = "orchestrate"
 category = "spec"
 tags = ["orchestrate", "lightspec"]
-path = "modules/spec/commands/orchestrate"
+path = "modules/spec/commands/orchestrate.md"
 description = "Multi-agent orchestration — dispatch specialists in parallel, own acceptance assertions, synthesize"

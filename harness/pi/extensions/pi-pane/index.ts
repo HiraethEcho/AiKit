@@ -3,14 +3,14 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { createPaneController, type PaneSnapshot, type WorksData } from "./pane";
-import { formatTokens } from "./metrics";
+import { gitStatus, sessionUsage } from "../shared/metrics.ts";
 import type { RunActivityTracker } from "./run-activity";
 import { createRunActivityTracker, EMPTY_RUN_ACTIVITY } from "./run-activity";
 
 export default function piPaneExtension(pi: ExtensionAPI): void {
-  let pane: any = undefined;
+  let pane: ReturnType<typeof createPaneController> | undefined;
   let currentCtx: ExtensionContext | undefined;
-  let currentSessionManager: any;
+  let currentSessionManager: ExtensionContext["sessionManager"] | undefined;
   let lifecycleGeneration = 0;
 
   // State
@@ -82,37 +82,18 @@ export default function piPaneExtension(pi: ExtensionAPI): void {
     };
   }
 
-  // Refresh git status from cwd
-  function refreshGitInfo() {
+  let gitRevision = 0;
+  async function refreshGitInfo() {
     if (!currentCtx) return;
-    try {
-      const result = require("child_process").execSync(
-        "git status --short --branch --untracked-files=no",
-        { cwd: currentCtx.cwd, encoding: "utf8", timeout: 2000 },
-      );
-      const lines = (result as string).split("\n").filter(Boolean);
-      const header = lines[0]?.startsWith("## ") ? lines[0].slice(3).trim() : "";
-      const branchParts = header.split("...");
-      branch = branchParts[0]?.trim() || "";
-      if (branchParts.length >= 2) {
-        const ab = branchParts[1]?.match(/ahead\s+(\d+)/);
-        const bb = branchParts[1]?.match(/behind\s+(\d+)/);
-        gitAhead = ab ? parseInt(ab[1]) : 0;
-        gitBehind = bb ? parseInt(bb[1]) : 0;
-      }
-      gitStaged = 0; gitUnstaged = 0;
-      for (let li=1; li<lines.length; li++) {
-        const l = lines[li];
-        if (l.length>=2) {
-          if (l[0]!==" "&&l[0]!=="?") gitStaged++;
-          if (l[1]!==" "&&l[1]!=="?") gitUnstaged++;
-        }
-      }
-    } catch (_e) { branch = ""; gitStaged=0; gitUnstaged=0; gitAhead=0; gitBehind=0; }
+    const id = ++gitRevision;
+    const status = await gitStatus(currentCtx.cwd);
+    if (id !== gitRevision || !currentCtx) return;
+    ({ branch, staged: gitStaged, unstaged: gitUnstaged, ahead: gitAhead, behind: gitBehind } = status);
+    pane?.requestRender();
   }
 
 // Content block parser for token category estimation
-function processContentBlocks(content: any): { text: number; tool: number; think: number } {
+function processContentBlocks(content: unknown): { text: number; tool: number; think: number } {
   let text = 0, tool = 0, think = 0;
   if (typeof content === "string") {
     text += Math.ceil(content.length / 4);
@@ -124,7 +105,7 @@ function processContentBlocks(content: any): { text: number; tool: number; think
     if (!block || !block.type) continue;
     if (block.type === "text") {
       text += Math.ceil((block.text || "").length / 4);
-    } else if (block.type === "tool_use") {
+    } else if (block.type === "tool_use" || block.type === "toolCall") {
       const args = block.input || block.arguments || {};
       tool += Math.ceil(JSON.stringify(args).length / 4);
     } else if (block.type === "tool_result") {
@@ -147,8 +128,8 @@ function processContentBlocks(content: any): { text: number; tool: number; think
   function refreshUsage() {
     if (!currentCtx) return;
     try {
-      const entries = currentCtx.sessionManager.getEntries();
-      let uIn = 0, uOut = 0, uCR = 0, uCW = 0, uCost = 0, uAvail = false, cAvail = false, uCHP: number|undefined;
+      const totals = sessionUsage(currentCtx.sessionManager.getEntries());
+      const entries = currentCtx.sessionManager.buildContextEntries();
       let catSys = 0, catUser = 0, catTool = 0, catThink = 0, catCompact = 0, catAssistant = 0;
 
       // System prompt (from API, stable per session)
@@ -157,26 +138,6 @@ function processContentBlocks(content: any): { text: number; tool: number; think
       for (let ei=0; ei<entries.length; ei++) {
         const e = entries[ei];
         if (e.type==="message" && e.message.role==="assistant") {
-          // API usage (may not exist for all messages)
-          if (e.message.usage) {
-            const u = e.message.usage;
-            if (typeof u.input==="number" && Number.isFinite(u.input) &&
-                typeof u.output==="number" && Number.isFinite(u.output) &&
-                typeof u.cacheRead==="number" && Number.isFinite(u.cacheRead) &&
-                typeof u.cacheWrite==="number" && Number.isFinite(u.cacheWrite)) {
-              uAvail = true;
-              uIn += u.input;
-              uOut += u.output;
-              uCR += u.cacheRead;
-              uCW += u.cacheWrite;
-              if (typeof u.cost?.total==="number" && Number.isFinite(u.cost.total)) {
-                cAvail = true;
-                uCost += u.cost.total;
-              }
-              const prompt = u.input + u.cacheRead + u.cacheWrite;
-              uCHP = prompt > 0 ? (u.cacheRead / prompt) * 100 : undefined;
-            }
-          }
           // Content analysis (always — doesn't depend on usage)
           const ac = processContentBlocks(e.message.content);
           catAssistant += ac.text; catTool += ac.tool; catThink += ac.think;
@@ -186,22 +147,23 @@ function processContentBlocks(content: any): { text: number; tool: number; think
         } else if (e.type==="message" && e.message.role==="system") {
           const sc = processContentBlocks(e.message.content);
           catSys += sc.text;
-        } else if (e.type==="message" && (e.message.role==="tool" || e.message.role==="toolResult")) {
+        } else if (e.type==="message" && e.message.role==="toolResult") {
           const tc = processContentBlocks(e.message.content);
           catTool += tc.text + tc.tool;
         } else if (e.type==="message") {
           // Catch-all for any other message role (count as system)
-          const oc = processContentBlocks(e.message.content);
+          const oc = processContentBlocks("content" in e.message ? e.message.content : "");
           catSys += oc.text + oc.tool;
         } else if (e.type==="compaction" || e.type==="branch_summary") {
-          const s = (e as any).summary || "";
+          const s = e.summary || "";
           if (s) catCompact += Math.ceil(s.length / 4);
         }
       }
 
-      inputTokens = uIn; outputTokens = uOut; cacheRead = uCR; cacheWrite = uCW;
-      cost = uCost; usageAvailable = uAvail; costAvailable = cAvail;
-      cacheHitPercent = uCHP;
+      inputTokens = totals.input; outputTokens = totals.output;
+      cacheRead = totals.cacheRead; cacheWrite = totals.cacheWrite;
+      cost = totals.cost; usageAvailable = totals.available; costAvailable = totals.costAvailable;
+      cacheHitPercent = totals.hitPct;
       systemTokens = catSys; userTokens = catUser; toolTokens = catTool;
       thinkTokens = catThink; compactTokens = catCompact; assistantTokens = catAssistant;
       try { const cu = currentCtx.getContextUsage(); if (cu) contextWindow = cu.contextWindow ?? 0; } catch (_e) {}
@@ -222,11 +184,13 @@ function processContentBlocks(content: any): { text: number; tool: number; think
   });
 
   // Lifecycle
-  pi.on("session_start", function (_event: any, ctx: ExtensionContext) {
+  pi.on("session_start", function (_event, ctx: ExtensionContext) {
     const gen = ++lifecycleGeneration;
     if (ctx.mode !== "tui") return;
 
-    refreshGitInfo();
+    currentCtx = ctx;
+    currentSessionManager = ctx.sessionManager;
+    void refreshGitInfo();
     refreshUsage();
 
     runActivityTracker = createRunActivityTracker({ cwd: ctx.cwd });
@@ -244,38 +208,36 @@ function processContentBlocks(content: any): { text: number; tool: number; think
     if (gen !== lifecycleGeneration) { local.dispose(); return; }
     if (pane) pane.dispose();
     pane = local;
-    currentCtx = ctx;
-    currentSessionManager = ctx.sessionManager;
   });
 
-  pi.on("agent_start", function (_event: any, ctx: ExtensionContext) {
+  pi.on("agent_start", function (_event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
     if (runActivityTracker) runActivityTracker.startRun();
     refreshUsage();
   });
 
-  pi.on("turn_start", function (event: any, ctx: ExtensionContext) {
+  pi.on("turn_start", function (event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
     if (runActivityTracker) runActivityTracker.startTurn(event.turnIndex);
   });
 
-  pi.on("tool_execution_start", function (event: any, ctx: ExtensionContext) {
+  pi.on("tool_execution_start", function (event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
-    if (runActivityTracker) runActivityTracker.startTool(event as any);
+    if (runActivityTracker) runActivityTracker.startTool(event);
   });
 
-  pi.on("tool_execution_end", function (event: any, ctx: ExtensionContext) {
+  pi.on("tool_execution_end", function (event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
-    if (runActivityTracker) runActivityTracker.finishTool(event as any);
+    if (runActivityTracker) runActivityTracker.finishTool(event);
   });
 
-  pi.on("agent_settled", function (_event: any, ctx: ExtensionContext) {
+  pi.on("agent_settled", function (_event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
     if (runActivityTracker) runActivityTracker.settle();
     if (pane) pane.requestRender();
   });
 
-  pi.on("turn_end", function (_event: any, ctx: ExtensionContext) {
+  pi.on("turn_end", function (_event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
     refreshGitInfo();
     refreshUsage();
@@ -283,17 +245,14 @@ function processContentBlocks(content: any): { text: number; tool: number; think
   });
 
   // pi-work todo integration (WORKS panel)
-  pi.on("todo:state", function (event: any, ctx: ExtensionContext) {
-    if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
-    if (event && event.columns) {
-      worksData = { columns: event.columns };
-    } else {
-      worksData = null;
-    }
-    if (pane) pane.requestRender();
+  pi.events.on("todo:state", (event) => {
+    if (!currentCtx) return;
+    const data = event as Partial<WorksData> | null;
+    worksData = Array.isArray(data?.columns) ? { columns: data.columns } : null;
+    pane?.requestRender();
   });
 
-  pi.on("session_shutdown", function (_event: any, ctx: ExtensionContext) {
+  pi.on("session_shutdown", function (_event, ctx: ExtensionContext) {
     if (!ctx || !currentSessionManager || ctx.sessionManager !== currentSessionManager) return;
     lifecycleGeneration = lifecycleGeneration + 1;
     if (pane) pane.dispose();

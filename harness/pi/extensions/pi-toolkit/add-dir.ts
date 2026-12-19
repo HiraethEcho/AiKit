@@ -100,7 +100,7 @@ function buildContextInjection(dirs: AddedDir[]): string {
 export default function registerAddDir(pi: ExtensionAPI) {
   let addedDirs: AddedDir[] = [];
   let ctxCache: { dirs: string; injection: string } | null = null;
-  let activeUi: any = null; // For footer status updates
+  let activeUi: ExtensionContext["ui"] | null = null; // For footer status updates
   const FOLDER_ICON = "\uf4d3"; // NerdFont folder icon
   function invalidateCache(): void { ctxCache = null; }
 
@@ -151,11 +151,11 @@ export default function registerAddDir(pi: ExtensionAPI) {
   // ─── System prompt injection ────────────────────────────────────────────────
   pi.on("before_agent_start", async (event) => {
     if (addedDirs.length === 0) return;
-    return { systemPrompt: event.systemPrompt + getInjection() };
+    event.systemPromptOptions.sections.additional_dirs = getInjection().trim();
   });
 
   // ─── Session lifecycle ─────────────────────────────────────────────────────
-  pi.on("session_start", async (_event: any, ctx: any) => {
+  pi.on("session_start", async (_event, ctx) => {
     activeUi = ctx.ui;
     updateStatus();
   });

@@ -71,8 +71,10 @@ shortens each line.
 3. **Restate state.** "Step 3 of 5 done: schema updated. Next: backfill." If a task or plan
    tool exists, use it — one item per step, one in progress — and do not also narrate the
    whole plan in prose.
-4. **Close with one next action** doable in under two minutes. Never "let me know if you
-   need anything else".
+4. **Close with one next action** doable in under two minutes.
+   For coding tasks, use the last one or two lines to name relevant work or
+   checks you skipped and any risk the reader needs to know. Include the next
+   action there when useful. Never "let me know if you need anything else".
 5. **Cap lists at 5.** Past five, split into do-now vs later, or must vs nice-to-have.
    Ranked beats complete.
 6. **One thread of work.** A second issue found mid-task gets named once, at the end, as a

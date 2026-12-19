@@ -1,5 +1,7 @@
 # SPEC
 
+> 历史规划。当前 CLI、默认预设和部署路径以 [README](README.md) 为准。
+
 ## Deploy
 
 ### 背景与目标

@@ -9,6 +9,10 @@ A background thread continuously drains the pty so the TUI's constant
 redraws never fill the buffer and stall the pi event loop (which would
 otherwise make the HTTP server unresponsive).
 """
+import tempfile
+import struct
+import termios
+import fcntl
 import json
 import os
 import pty
@@ -24,9 +28,10 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXT_DIR = os.path.dirname(HERE)          # pi-board/
-FIXTURE = os.path.join(HERE, "fixture")  # cwd for the spawned pi
-
-PORT_BASE = int(os.environ.get("PI_BOARD_TEST_PORT", 42100))
+WORK = tempfile.TemporaryDirectory(prefix="aikit-board-")
+FIXTURE = os.path.join(WORK.name, "project")
+BOARD_URL = r"Board: http://127\.0\.0\.1:(\d+)/#([A-Za-z0-9_-]{43})"
+access_key = ""
 
 
 class PiProc:
@@ -92,7 +97,8 @@ class PiProc:
 
 
 def spawn_pi(port):
-    env = dict(os.environ)
+    env = dict(HOME=WORK.name, PATH=os.environ["PATH"], LANG="C.UTF-8",
+               PI_BOARD_NO_BROWSER="1", PI_CODING_AGENT_DIR=os.path.join(WORK.name, "agent"))
     env["PI_BOARD_PORT"] = str(port)
     env["TERM"] = "xterm-256color"
     cmd = [
@@ -102,10 +108,11 @@ def spawn_pi(port):
         "--no-skills",
         "--no-prompt-templates",
         "--no-themes",
-        "--approve",
+        "--offline", "--no-extensions",
         "--no-session",
     ]
     master, slave = pty.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 140, 0, 0))
     proc = subprocess.Popen(
         cmd, cwd=FIXTURE, env=env,
         stdin=slave, stdout=slave, stderr=slave, close_fds=True,
@@ -116,7 +123,9 @@ def spawn_pi(port):
 
 def http_get(port, path, timeout=15):
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as r:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}{path}",
+                                     headers={"Authorization": "Bearer " + access_key})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         return json.loads(e.read().decode("utf-8"))
@@ -126,7 +135,7 @@ def http_post(port, payload, timeout=15):
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/action",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"content-type": "application/json"},
+        headers={"content-type": "application/json", "Authorization": "Bearer " + access_key},
         method="POST",
     )
     try:
@@ -144,32 +153,29 @@ class Scenario:
         self.start_board = start_board
 
 
-def clean_state():
-    state_dir = os.path.join(FIXTURE, ".pi")
-    if os.path.isdir(state_dir):
-        shutil.rmtree(state_dir, ignore_errors=True)
-
-
 def run_scenario(sc, port):
+    global FIXTURE, access_key
     if not sc.keep_state:
-        clean_state()
+        FIXTURE = os.path.join(WORK.name, sc.name)
+        shutil.copytree(os.path.join(HERE, "fixture"), FIXTURE, ignore=shutil.ignore_patterns(".pi"))
     pi = spawn_pi(port)
     failures = []
     try:
-        time.sleep(3)  # let the TUI become ready for command input
+        time.sleep(1.2)  # let the TUI become ready for command input
         if not sc.start_board:
             sc.fn(pi, None, failures)
             return failures
         pi.send("/board")
-        m = pi.wait_for(r"\[board\] port=(\d+)")
+        m = pi.wait_for(BOARD_URL, timeout=6)
         if not m:
-            failures.append(f"server did not report port; boot tail:\n{pi.text()[-1500:]}")
+            failures.append("server did not report board URL")
             return failures
+        access_key = m.group(2)
         port_found = int(m.group(1))
         try:
             sc.fn(pi, port_found, failures)
         except Exception as e:  # noqa
-            failures.append(f"scenario raised: {e!r}\n  tail: {pi.text()[-600:]}")
+            failures.append(f"scenario raised: {e!r}")
     finally:
         pi.stop()
     return failures
@@ -188,6 +194,15 @@ def s_no_board_directory(pi, port, failures):
 
 
 def s_empty_board(pi, port, failures):
+    base = f"http://127.0.0.1:{port}"
+    for path in ["/", "/board-client.js", "/board.css"]:
+        with urllib.request.urlopen(base + path, timeout=3) as r:
+            check(failures, bool(r.read()), "static asset " + path)
+    try:
+        urllib.request.urlopen(base + "/state", timeout=3)
+        failures.append("private state must require authorization")
+    except urllib.error.HTTPError as e:
+        check(failures, e.code == 401, "unauthorized requests return 401")
     st = http_get(port, "/state")
     check(failures, st.get("ok") is True, f"/state ok: {st}")
     check(failures, st["items"] == [], f"empty items: {st['items']}")
@@ -338,24 +353,18 @@ def s_edit_delete(pi, port, failures):
 
 
 def s_refresh_restart(pi, port, failures):
-    m = pi.wait_for(r"\[board\] port=(\d+)")
-    check(failures, m is not None, "server started")
-    port0 = int(m.group(1)) if m else port
-    time.sleep(0.5)  # let the TUI become ready for command input
+    global access_key
     pi.send("/board refresh")
-    deadline = time.time() + 40
-    seen = False
+    deadline = time.time() + 8
     while time.time() < deadline:
-        text = pi.text()
-        if len(re.findall(r"\[board\] port=\d+", text)) >= 2:
-            seen = True
-            break
-        if pi.proc.poll() is not None:
-            break
-        time.sleep(0.3)
-    check(failures, seen, "server restarted after /board refresh")
-    st = wait_until(port0, lambda s: s.get("ok") is True, timeout=20)
-    check(failures, st.get("ok") is True, f"state after refresh: {st}")
+        for new_port, key in re.findall(BOARD_URL, pi.text()):
+            if key != access_key:
+                access_key = key
+                st = http_get(int(new_port), "/state")
+                check(failures, st.get("ok") is True, "state after refresh")
+                return
+        time.sleep(0.2)
+    failures.append("no fresh board URL after /board refresh")
 
 
 def s_clear(pi, port, failures):
@@ -434,7 +443,7 @@ SCENARIOS = [
     Scenario("tree", s_tree),
     Scenario("quote_uniqueness", s_quote_uniqueness),
     Scenario("edit_delete", s_edit_delete),
-    Scenario("persistence", s_persistence, keep_state=True),
+    Scenario("persistence", s_persistence),
     Scenario("persistence_after_restart", s_persistence_after_restart, keep_state=True),
 ]
 
@@ -446,7 +455,7 @@ def main():
     for i, sc in enumerate(SCENARIOS):
         if only and only not in sc.name:
             continue
-        port = PORT_BASE + i
+        port = 0
         failures = run_scenario(sc, port)
         if failures:
             failed += 1

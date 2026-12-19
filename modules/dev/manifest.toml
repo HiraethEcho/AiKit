@@ -20,7 +20,7 @@ description = "Deep architectural review of a platform or product — cross-refe
 id = "aur-guides"
 category = "dev"
 tags = ["packaging", "aur"]
-path = "modules/dev/skills/aur-guides"
+path = "modules/extra/skills/aur-guides"
 description = "Master skill for AUR (Arch User Repository) package development. Dispatches to specialized sub-skills for creating PKGBUILDs, auditing packages, submitting to AUR, and more. Use when working with AUR packages, PKGBUILDs, makepkg, pacman, or any Arch Linux packaging task."
 
 [[skills]]
@@ -112,7 +112,7 @@ id = "ponytail"
 category = "dev"
 tags = ["simplify", "ponytail"]
 path = "modules/dev/skills/ponytail"
-description = "Minimal code philosophy — 7-rung ladder, intensity levels, comment convention, plus audit / debt / gain / help / review workflows"
+description = "Six-step minimal complete changes, checks, shortcut ledger, quality review and audit."
 
 [[skills]]
 id = "security-and-hardening"
@@ -244,5 +244,12 @@ description = "Creates and executes tests — unit, integration, and spec scenar
 id = "ponytail"
 category = "dev"
 tags = ["simplify", "ponytail"]
-path = "modules/dev/commands/ponytail"
+path = "modules/dev/commands/ponytail.md"
 description = "Ponytail minimal-code philosophy — intensity levels plus audit / debt / gain / help / review subcommands"
+
+[[skills]]
+id = "ponytail-task-to-pr"
+category = "dev"
+tags = ["dev"]
+path = "modules/dev/skills/ponytail-task-to-pr"
+description = "Explicit invocation only: turn a task into a GitHub PR and run review rounds. Can push commits and post comments."

@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { keyHint } from "@earendil-works/pi-coding-agent";
-import { Type, type Static } from "@sinclair/typebox";
+import { Type, type Static } from "typebox";
 import { Box, Text, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -241,7 +241,6 @@ function getToolExtensionPath(tool: string): string | undefined {
     video_extract: join(extBase, "video-extract", "index.ts"),
     youtube_search: join(extBase, "youtube-search", "index.ts"),
     google_image_search: join(extBase, "google-image-search", "index.ts"),
-    safe_bash: join(SUBAGENTS_DIR, "..", "pi-toolkit", "safe-bash.ts"),
   };
   // Prefer the built-in path, but fall back to a runtime-registered extension
   // when that path no longer exists on disk (e.g. a built-in tool extension
@@ -502,15 +501,6 @@ function widgetIcon(kind: StatusSnapshot["kind"]): string {
  */
 function surfaceBackend(): "herdr" | "rpc" {
   return isHerdrAvailable() ? "herdr" : "rpc";
-}
-
-/**
- * Safe-bash toggle state published by pi-toolkit on a process-global symbol.
- * Defaults to enabled when pi-toolkit is not loaded.
- */
-function isSafeBashEnabled(): boolean {
-  const fn = (globalThis as any)[Symbol.for("pi-toolkit/safe-bash-enabled")];
-  return typeof fn === "function" ? fn() !== false : true;
 }
 
 /**
@@ -1210,7 +1200,7 @@ async function sendRpcInitialPrompts(
 }
 
 async function launchSubagent(
-  params: typeof SubagentParams.static,
+  params: Static<typeof SubagentParams>,
   ctx: { sessionManager: { getSessionFile(): string | undefined; getSessionId(): string; getSessionDir(): string }; cwd: string },
   options?: { surface?: string },
 ): Promise<RunningSubagent> {
@@ -1345,10 +1335,6 @@ async function launchSubagent(
   envPairs.push(["PI_SUBAGENT_ID", id]);
   env.PI_SUBAGENT_ACTIVITY_FILE = activityFile;
   envPairs.push(["PI_SUBAGENT_ACTIVITY_FILE", activityFile]);
-  if (!isSafeBashEnabled()) {
-    env.PI_SAFE_BASH_DISABLED = "1";
-    envPairs.push(["PI_SAFE_BASH_DISABLED", "1"]);
-  }
 
   // Task delivery: direct (fork) or artifact-backed handoff.
   let taskArg: string;
@@ -2285,10 +2271,6 @@ export default function subagentsExtension(pi: ExtensionAPI) {
         envPairs.push(["PI_SUBAGENT_ID", id]);
         env.PI_SUBAGENT_ACTIVITY_FILE = activityFile;
         envPairs.push(["PI_SUBAGENT_ACTIVITY_FILE", activityFile]);
-        if (!isSafeBashEnabled()) {
-          env.PI_SAFE_BASH_DISABLED = "1";
-          envPairs.push(["PI_SAFE_BASH_DISABLED", "1"]);
-        }
         if (autoExit) {
           env.PI_SUBAGENT_AUTO_EXIT = "1";
           envPairs.push(["PI_SUBAGENT_AUTO_EXIT", "1"]);

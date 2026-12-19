@@ -1,5 +1,7 @@
 # DESIGN
 
+> 历史设计。当前实现使用 Python 核心及兼容入口，详见 [迁移记录](docs/aikit-maintenance.md)。
+
 
 ## Layout
 

@@ -18,35 +18,9 @@ const TOON_ICON = "\u{F05C0}";
 
 // ── System prompt ──────────────────────────────────────────────────────────
 
-const TOON_SYSTEM_PROMPT = `# JSON Handling — jq + TOON
-
-When working with information-dense JSON (LLM/OpenAPI schemas, API responses,
-config dumps, datasets), prefer this pipeline over dumping raw JSON into context:
-
-\`\`\`bash
-curl -s <url> | jq '<query>' | toon          # fetch → reshape → compress
-cat data.json   | jq '.items'  | toon --stats # local file, show token savings
-echo "$TOON"    | toon -d                      # convert TOON back to JSON
-\`\`\`
-
-## Why
-- **jq** queries/reshapes so you only carry the slice you need.
-- **toon** re-encodes JSON as TOON: uniform arrays of objects declare their
-  keys once (\`key[N]{a,b,c}:\`) then stream bare rows — large token savings on
-  tabular/dense data. \`toon\` auto-detects direction; \`-d\` decodes back.
-
-## When TOON helps (use it)
-- Uniform/tabular arrays of objects (TOON's sweet spot — savings scale with rows × fields)
-- Flat objects and primitive arrays
-- Shallow nesting
-
-## When to SKIP TOON (keep JSON)
-- API-level contracts / payloads you must send or store verbatim
-- Deeply nested or non-uniform structures (compact JSON can win)
-- Arrays of arrays (TOON is less efficient here)
-- Anything a downstream parser requires as strict JSON
-
-Rule of thumb: TOON for **reading** dense data into context; JSON for **contracts**.`;
+const TOON_SYSTEM_PROMPT = `For dense JSON, select only necessary fields with jq. Use toon for flat objects
+or uniform rows (jq '.items' data.json | toon --stats). Decode with toon -d.
+Keep JSON for deep, irregular or nested arrays, strict parsers and verbatim API/storage contracts.`;
 
 // ── Prompt relevance gate ──────────────────────────────────────────────────
 
@@ -100,7 +74,7 @@ export default function registerToon(
   // ── System prompt injection (gated on JSON mentions) ──────────────────
   pi.on("before_agent_start", async (event, ctx) => {
     if (!t.isEnabled()) return undefined;
-    if (!mentionsJson(event.prompt)) return undefined;
+    if (!("prompt" in event) || !mentionsJson(event.prompt)) return undefined;
 
     // Probe once on first JSON-relevant prompt.
     if (jqAvailable === null || toonAvailable === null) {
@@ -122,7 +96,6 @@ export default function registerToon(
 
     t.refreshStatus();
     if (jqAvailable === false || toonAvailable === false) return undefined;
-    const existing = event.systemPrompt ?? "";
-    return { systemPrompt: `${TOON_SYSTEM_PROMPT}\n\n${existing}` };
+    event.systemPromptOptions.sections.toon = TOON_SYSTEM_PROMPT;
   });
 }

@@ -2,13 +2,6 @@
 version = "1.0"
 
 [[skills]]
-id = "adhd"
-category = "general"
-tags = ["general", "style", "output"]
-path = "modules/base/skills/adhd"
-description = "Shape output for a reader with ADHD: lead with the next action, number multi-step work, restate state across turns, suppress tangents, give specific time estimates, make wins visible. Invoke with /i-have-adhd; stays on until \"stop adhd mode\"."
-
-[[skills]]
 id = "brainstorm"
 category = "general"
 tags = ["general", "thinking", "discovery"]
@@ -19,7 +12,7 @@ description = "Collaborative discovery before planning. Explore the problem spac
 id = "expert-panel"
 category = "general"
 tags = ["general", "thinking", "review"]
-path = "modules/base/skills/expert-panel"
+path = "modules/util/skills/expert-panel"
 description = "Multi-perspective analysis — parallel analysis from different role perspectives to evaluate decisions, designs, and plans."
 
 [[skills]]
@@ -61,47 +54,68 @@ description = "Ultra-compressed communication. Full technical accuracy, zero flu
 id = "handoff"
 category = "general"
 tags = ["handoff", "shared"]
-path = "modules/base/commands/handoff"
+path = "modules/base/commands/handoff.md"
 description = "Create or update HANDOFF.md — record current progress, key decisions, plan, next steps, and caveats."
 
 [[commands]]
 id = "pickup"
 category = "general"
 tags = ["pickup", "shared"]
-path = "modules/base/commands/pickup"
+path = "modules/base/commands/pickup.md"
 description = "Resume from HANDOFF.md — restore context and continue."
 
 [[commands]]
 id = "brainstorm"
 category = "general"
 tags = ["general", "thinking", "discovery"]
-path = "modules/base/commands/brainstorm"
+path = "modules/base/commands/brainstorm.md"
 description = "Collaborative discovery before planning — explore the problem space and produce a structured brainstorm document"
 
 [[commands]]
 id = "panel"
 category = "general"
 tags = ["general", "thinking", "review"]
-path = "modules/base/commands/panel"
+path = "modules/base/commands/panel.md"
 description = "Multi-perspective analysis — parallel role-based evaluation of a decision, design, or plan"
 
 [[commands]]
 id = "grill-me"
 category = "general"
 tags = ["general", "thinking", "interview"]
-path = "modules/base/commands/grill-me"
+path = "modules/base/commands/grill-me.md"
 description = "Stress-test a plan, decision, or idea with relentless questioning"
 
 [[commands]]
 id = "second-opinion"
 category = "general"
 tags = ["general", "review", "thinking"]
-path = "modules/base/commands/second-opinion"
+path = "modules/base/commands/second-opinion.md"
 description = "Cheap independent second opinion — dispatch 1-2 subagents (advice + devil's advocate) before committing"
 
 [[commands]]
 id = "think"
 category = "general"
 tags = ["general", "thinking"]
-path = "modules/base/commands/think"
+path = "modules/base/commands/think.md"
 description = "Deep reasoning for high-stakes decisions — panel simulation, devil's advocate, what-if, tradeoff analysis"
+
+[[commands]]
+id = "commit"
+category = "base"
+tags = ["base"]
+path = "modules/base/commands/commit.md"
+description = "Stage this round's changes and hand them to a reusable commit subagent"
+
+[[skills]]
+id = "commit-writer"
+category = "base"
+tags = ["base"]
+path = "modules/base/skills/commit-writer"
+description = "Inspect only the staged diff, write a commit message that says why, and commit"
+
+[[skills]]
+id = "night-run"
+category = "base"
+tags = ["base"]
+path = "modules/base/skills/night-run"
+description = "Runs a multi-hour build autonomously to completion — interview to certainty first, then execute milestone by milestone with a fixed four-subtask quality loop and a commit after each one"

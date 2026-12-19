@@ -9,7 +9,6 @@
 - Herdr 模式：`pane split` 右侧 pane、脚本启动、sentinel + `pane get` 完成检测
 - RPC fallback：`pi --mode rpc` 子进程、JSONL `prompt`/`steer`、exit + sidecar 完成检测
 - 状态 widget 常开（`status.ts`，不再读 config）
-- safe-bash 移至 `../pi-toolkit/safe-bash.ts`；`/safe-bash` 默认开启，关闭时 spawn 传 `PI_SAFE_BASH_DISABLED=1`
 
 ## Agent 定义来源
 

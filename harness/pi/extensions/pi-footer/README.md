@@ -16,14 +16,14 @@ No config required. Install and restart pi.
 
 ```bash
 pi install /path/to/pi-footer
-# or point the extension dir at your ~/.pi/agent/extensions
+# Keep ../shared/metrics.ts alongside the extension directories.
 ```
 
 ## Note
 
-Cache-hit ratio + cost are computed from session usage entries the same way
-the default Pi footer does. This file intentionally duplicates
-`pi-pane/metrics.ts` helpers to stay independent.
+The footer and pane both use `../shared/metrics.ts` for usage totals, token
+formatting and asynchronous Git status. Neither requires the other. Keep the
+sibling `shared/` folder when you copy either extension.
 
 ## License
 

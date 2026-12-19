@@ -40,8 +40,14 @@
 
   function sleep(ms) { return new Promise(function (r) { window.setTimeout(r, ms); }); }
 
+  // The URL fragment never travels in the HTTP request or Referer.
+  var accessKey = location.hash.slice(1);
   async function api(path, opts) {
-    var res = await fetch(path, opts || {});
+    opts = opts || {};
+    opts.headers = Object.assign({}, opts.headers, { Authorization: "Bearer " + accessKey });
+    opts.mode = "same-origin";
+    opts.redirect = "error";
+    var res = await fetch(path, opts);
     var j = await res.json().catch(function () { return { ok: false, error: "invalid JSON response" }; });
     if (!j.ok) throw new Error(j.error || "request failed");
     return j;

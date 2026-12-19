@@ -50,8 +50,7 @@ pi -e /path/to/pi-board          # 或 pi install /path/to/pi-board
 服务器不随扩展自动启动；运行 `/board` 后启动（绑定 `127.0.0.1`，端口取 `PI_BOARD_PORT`，默认随机），终端打印：
 
 ```
-[board] port=NNNNN
-[board] url=http://127.0.0.1:NNNNN/
+Board: http://127.0.0.1:NNNNN/#<临时密钥>
 ```
 
 浏览器打开该 URL。
@@ -63,9 +62,11 @@ pi -e /path/to/pi-board          # 或 pi install /path/to/pi-board
 | `/board` | 打开板（起服务器 + 开浏览器） |
 | `/board refresh` | 刷新历史 + 停止服务器 + `ctx.reload()` 热重载扩展（total refresh） |
 | `/board stop` | 停服务器 |
-| `/board help` | 显示用法 |
 
-> `/board` 子命令支持 Tab 补全：`refresh` / `stop` / `help`。
+
+> `/board` 子命令支持 Tab 补全：`refresh` / `stop`。
+
+完整链接可读取工作区文件、查看历史并发送消息，勿分享。停止后密钥失效。普通 `/reload` 不启动服务。`PI_BOARD_NO_BROWSER=1` 只显示链接，不启动浏览器。
 
 > 不自动上板。只有手动打开，或带注释/编辑的内容会保留在板上。
 
@@ -87,6 +88,7 @@ pi -e /path/to/pi-board          # 或 pi install /path/to/pi-board
 ## 已知边界（v1）
 
 - 浏览器 Raw ≤512KB；文件读取 ≤2MB。
+- 状态文件仅写入普通目录；`.pi` 为符号链接时仅保存在内存中。
 - 文件树：不显示隐藏文件、不做自动刷新/重命名/搜索，禁止 symlink 逃逸。
 - 注释只有 `comment`（无 question/highlight/todo）。
 - Preview 不渲染 LaTeX/Mermaid/表格/图片。

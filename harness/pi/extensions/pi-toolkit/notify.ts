@@ -57,42 +57,30 @@ function notify(title: string, body: string): void {
 
 // ─── Circuit breaker state ───────────────────────────────────────────────────
 
-let notifyTimer: ReturnType<typeof setTimeout> | null = null;
-let pendingTrigger: "agent_end" | "ask_request" | null = null;
-let notifyOnAgentEnd = true;
-let notifyOnAsk = true;
-let notifyDelayMs = 5_000;
+let notifyTimer: ReturnType<typeof setTimeout> | undefined;
+let enabled = true;
 
 function cancelPending(): void {
-  if (notifyTimer) {
-    clearTimeout(notifyTimer);
-    notifyTimer = null;
-  }
-  pendingTrigger = null;
+  clearTimeout(notifyTimer);
+  notifyTimer = undefined;
 }
 
-function scheduleNotify(trigger: "agent_end" | "ask_request"): void {
+function scheduleNotify(): void {
   cancelPending();
-  if (trigger === "agent_end" && !notifyOnAgentEnd) return;
-  if (trigger === "ask_request" && !notifyOnAsk) return;
-
-  pendingTrigger = trigger;
+  if (!enabled) return;
   notifyTimer = setTimeout(() => {
-    if (pendingTrigger === "agent_end") {
-      notify("Pi", "Task complete — waiting for input");
-    } else {
-      notify("Pi", "A question needs your answer");
-    }
-    notifyTimer = null;
-    pendingTrigger = null;
-  }, notifyDelayMs);
+    notifyTimer = undefined;
+    notify("Pi", "Task complete — waiting for input");
+  }, 5_000);
   notifyTimer.unref();
 }
 
 // ─── Registration ────────────────────────────────────────────────────────────
 
 export default function registerNotify(pi: ExtensionAPI): void {
-  pi.on("agent_end", () => scheduleNotify("agent_end"));
+  pi.on("agent_settled", (event) => {
+    if (!event.aborted) scheduleNotify();
+  });
   pi.on("input", () => cancelPending());
   pi.on("before_agent_start", () => cancelPending());
   pi.on("agent_start", () => cancelPending());
@@ -112,12 +100,11 @@ export default function registerNotify(pi: ExtensionAPI): void {
         notify("Pi", "Test notification from /notify command");
         ctx.ui.notify("Notification sent!", "info");
       } else if (arg === "on") {
-        notifyOnAgentEnd = true;
-        notifyOnAsk = true;
+        enabled = true;
         ctx.ui.notify("Notifications enabled.", "info");
       } else if (arg === "off") {
-        notifyOnAgentEnd = false;
-        notifyOnAsk = false;
+        cancelPending();
+        enabled = false;
         ctx.ui.notify("Notifications disabled.", "info");
       } else {
         ctx.ui.notify("Usage: /notify [on|off]", "warning");
@@ -128,7 +115,10 @@ export default function registerNotify(pi: ExtensionAPI): void {
   // Cancel on terminal input
   let unsubTerminalInput: (() => void) | null = null;
   pi.on("session_start", (_event, ctx: ExtensionContext) => {
-    unsubTerminalInput = ctx.ui.onTerminalInput?.(() => cancelPending()) ?? null;
+    unsubTerminalInput = ctx.mode === "tui" ? ctx.ui.onTerminalInput(() => {
+      cancelPending();
+      return undefined;
+    }) : null;
   });
 
   pi.on("session_shutdown", () => {

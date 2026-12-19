@@ -2,8 +2,9 @@
 // Zero-dependency blackboard workspace for pi: HTTP server + /board commands.
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -42,7 +43,9 @@ let lastPort = 0;
 let history: HistoryItem[] = [];
 let historyById = new Map<string, string>();
 let lastReplyLocator: string | null = null;
-let lastCtx: ExtensionCommandContext | null = null;
+let lastCtx: ExtensionContext | null = null;
+let accessKey = "";
+const refreshKey = Symbol.for("aikit.board.refresh");
 let piRef: ExtensionAPI | null = null;
 
 // ── terminal / notification helpers ───────────────────────────────────
@@ -61,7 +64,7 @@ function notify(ctx: ExtensionCommandContext | null, message: string, type: "inf
 }
 
 function persist() {
-  saveState(board, statePath);
+  if (!saveState(board, statePath)) lastCtx?.ui.notify("Board changes are in memory only. Check .pi/board.json permissions.", "warning");
 }
 
 // ── history ───────────────────────────────────────────────────────────
@@ -126,7 +129,7 @@ function buildHistory(entries: SessionEntry[], limit = 30): HistoryItem[] {
     }
   }
   const lastReply = out.filter((x) => x.kind === "reply").pop();
-  if (lastReply) lastReplyLocator = lastReply.locator;
+  lastReplyLocator = lastReply?.locator ?? null;
   // git-log style: newest first
   return out.reverse();
 }
@@ -149,15 +152,10 @@ function resolveInCwd(path: string): string | null {
     const target = isAbsolute(path) ? normalize(path) : resolve(base, path);
     const rel = relative(base, target);
     if (rel.startsWith("..") || isAbsolute(rel)) return null;
-    // Harden against symlink escape: the lexical path may be inside cwd while
-    // the real (symlink-resolved) target lives outside. If the target exists,
-    // re-check containment on its real path too.
-    if (existsSync(target)) {
-      const real = realpathSync(target);
-      const relReal = relative(base, real);
-      if (relReal.startsWith("..") || isAbsolute(relReal)) return null;
-    }
-    return target;
+    const real = realpathSync(target);
+    const relReal = relative(base, real);
+    if (relReal.startsWith("..") || isAbsolute(relReal)) return null;
+    return real;
   } catch {
     return null;
   }
@@ -309,10 +307,6 @@ function sendText(res: ServerResponse, code: number, body: string, contentType =
   res.end(body);
 }
 
-function authorized(_req: IncomingMessage): boolean {
-  return true;
-}
-
 function readBody(req: IncomingMessage): Promise<any> {
   return new Promise((resolveBody, reject) => {
     const chunks: Buffer[] = [];
@@ -347,7 +341,7 @@ async function handleAction(payload: any): Promise<{ ok: boolean; [k: string]: u
       case "open":
       case "load": {
         const r = resolveOpen(String(payload?.locator || ""), payload?.source);
-        return r.ok ? { ok: true, ...r } : { ok: false, error: r.error };
+        return r.ok ? r : { ok: false, error: r.error };
       }
       case "unpin": {
         const itemId = String(payload?.itemId || "");
@@ -509,7 +503,7 @@ const HTML_PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>pi-board</title>
-<link rel="stylesheet" href="/board.css__TOKEN__">
+<link rel="stylesheet" href="/board.css">
 </head>
 <body>
 <header class="topbar">
@@ -602,21 +596,30 @@ const HTML_PAGE = `<!doctype html>
   </aside>
 </main>
 
-<script src="/board-client.js__TOKEN__"></script>
+<script src="/board-client.js"></script>
 </body>
 </html>`;
 
 // ── HTTP request handling ─────────────────────────────────────────────
 function handleHttp(req: IncomingMessage, res: ServerResponse) {
   const url = (req.url || "").split("?")[0];
-  if (!authorized(req)) return sendJson(res, 401, { ok: false, error: "unauthorized" });
+  const host = "127.0.0.1:" + serverPort;
+  if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== "http://" + host)) {
+    return sendJson(res, 403, { ok: false, error: "invalid board origin" });
+  }
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; img-src data:");
 
   if (req.method === "GET" && url === "/") {
-    return sendText(res, 200, HTML_PAGE.replace(/__TOKEN__/g, ""), "text/html; charset=utf-8");
+    return sendText(res, 200, HTML_PAGE, "text/html; charset=utf-8");
   }
   if (req.method === "GET" && url === "/board.css") return sendText(res, 200, CSS_CONTENT, "text/css; charset=utf-8");
   if (req.method === "GET" && url === "/board-client.js") return sendText(res, 200, CLIENT_JS_CONTENT, "application/javascript; charset=utf-8");
 
+  if (!accessKey || req.headers.authorization !== "Bearer " + accessKey) {
+    return sendJson(res, 401, { ok: false, error: "Reopen with /board" });
+  }
   if (req.method === "GET" && url === "/state") {
     refreshHistory(lastCtx);
     return sendJson(res, 200, {
@@ -643,8 +646,12 @@ function handleHttp(req: IncomingMessage, res: ServerResponse) {
   }
 
   if (req.method === "POST" && url === "/action") {
+    const key = accessKey;
     readBody(req)
-      .then((payload) => handleAction(payload))
+      .then((payload) => {
+        if (key !== accessKey) throw new Error("Board closed");
+        return handleAction(payload);
+      })
       .then((result) => sendJson(res, result.ok ? 200 : 400, result))
       .catch((e) => sendJson(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }));
     return;
@@ -664,6 +671,7 @@ function startServer(portHint: number): Promise<number> {
     });
     s.listen(portHint || lastPort || 0, "127.0.0.1", () => {
       const addr = s.address();
+      accessKey = randomBytes(32).toString("base64url");
       server = s;
       serverPort = typeof addr === "object" && addr ? addr.port : (portHint || lastPort || 0);
       lastPort = serverPort;
@@ -675,7 +683,9 @@ function startServer(portHint: number): Promise<number> {
 
 function stopServer() {
   if (server) {
+    accessKey = "";
     server.close();
+    server.closeAllConnections();
     server = null;
     serverPromise = null;
     serverPort = 0;
@@ -683,13 +693,14 @@ function stopServer() {
 }
 
 function buildBoardUrl(p: number): string {
-  return `http://127.0.0.1:${p}/`;
+  return `http://127.0.0.1:${p}/#${accessKey}`;
 }
 
 function openBrowser(url: string) {
+  if (process.env.PI_BOARD_NO_BROWSER === "1") return;
   const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "start" : "xdg-open";
   try {
-    spawn(cmd, [url], { stdio: "ignore", detached: true }).unref();
+    spawn(cmd, [url], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
   } catch {
     // best effort
   }
@@ -714,7 +725,8 @@ async function handleBoardCommand(args: string, ctx: ExtensionCommandContext) {
     refreshHistory(ctx);
     stopServer();
     notify(ctx, "board refresh: server stopped, reloading runtime…");
-    await ctx.reload();
+    Reflect.set(globalThis, refreshKey, ctx.sessionManager.getSessionId());
+    try { await ctx.reload(); } finally { Reflect.deleteProperty(globalThis, refreshKey); }
     return;
   }
 
@@ -762,23 +774,28 @@ export default function (pi: ExtensionAPI) {
     stopServer();
   });
   pi.on("turn_end", (_event, ctx) => {
-    lastCtx = ctx as ExtensionCommandContext;
+    lastCtx = ctx;
     refreshHistory(ctx);
   });
-  pi.on("session_start", (event, ctx) => {
-    lastCtx = ctx as ExtensionCommandContext;
-    lastReplyLocator = null; // don't leak --last across sessions
+  pi.on("session_start", async (event, ctx) => {
+    lastCtx = ctx;
+    if (cwd !== ctx.cwd) {
+      stopServer();
+      cwd = ctx.cwd;
+      statePath = resolveStatePath(cwd);
+      board = loadState(statePath).state;
+    }
+    lastReplyLocator = null;
     refreshHistory(ctx);
-    // A reload is an explicit refresh: restart the board server so the new
-    // code is live. Normal session start does not auto-start the server.
-    if (event && (event as any).reason === "reload") {
-      const portHint = Number(process.env.PI_BOARD_PORT) || lastPort || 0;
-      startServer(portHint)
-        .then((p) => {
-          terminalOut(`[board] port=${p}`);
-          terminalOut(`[board] url=${buildBoardUrl(p)}`);
-        })
-        .catch((e) => terminalOut(`[board] server failed: ${e instanceof Error ? e.message : String(e)}`));
+    if (event.reason === "reload" && Reflect.get(globalThis, refreshKey) === ctx.sessionManager.getSessionId()) {
+      const port = await startServer(Number(process.env.PI_BOARD_PORT) || 0);
+      const url = buildBoardUrl(port);
+      // Pi replaces the status line when reload finishes. Publish on the next tick.
+      setImmediate(() => {
+        if (!server || url !== buildBoardUrl(serverPort)) return;
+        ctx.ui.notify("Board: " + url, "info");
+        openBrowser(url);
+      });
     }
   });
 }

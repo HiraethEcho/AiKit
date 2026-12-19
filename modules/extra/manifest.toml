@@ -111,7 +111,7 @@ description = "文献 API 客户端 + 时间完整性审计（mrs）"
 id = "herdr"
 category = "general"
 tags = ["terminal", "tools"]
-path = "modules/extra/skills/herdr"
+path = "modules/util/skills/herdr"
 description = "Herdr 终端多路复用器控制 (仅 HERDR_ENV=1 时使用)"
 
 [[skills]]
@@ -139,7 +139,7 @@ description = "Meta-skill that generates and refines SKILL.md files using the 12
 id = "defuddle"
 category = "general"
 tags = ["general", "reading", "clip"]
-path = "modules/extra/skills/defuddle"
+path = "modules/util/skills/defuddle"
 description = "Extract clean markdown content from web pages using Defuddle CLI, removing clutter and navigation to save tokens. Use instead of WebFetch when the user provides a URL to read or analyze, for online documentation, articles, blog posts, or any standard web page. Do NOT use for URLs ending in .md — those are already markdown, use WebFetch directly."
 
 [[skills]]
@@ -181,21 +181,21 @@ description = "End-of-session knowledge cleanup with OCD-level rigor — reconci
 id = "obsidian-bases"
 category = "general"
 tags = ["general", "obsidian"]
-path = "modules/extra/skills/obsidian-bases"
+path = "modules/util/skills/obsidian-bases"
 description = "Create and edit Obsidian Bases (.base files) with views, filters, formulas, and summaries. Use when working with .base files, creating database-like views of notes, or when the user mentions Bases, table views, card views, filters, or formulas in Obsidian."
 
 [[skills]]
 id = "obsidian-cli"
 category = "general"
 tags = ["general", "obsidian"]
-path = "modules/extra/skills/obsidian-cli"
+path = "modules/util/skills/obsidian-cli"
 description = "Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM."
 
 [[skills]]
 id = "obsidian-markdown"
 category = "general"
 tags = ["general", "obsidian", "markdown"]
-path = "modules/extra/skills/obsidian-markdown"
+path = "modules/util/skills/obsidian-markdown"
 description = "Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes."
 
 [[skills]]
@@ -307,5 +307,40 @@ description = "side-tool 调度（上下文隔离）"
 id = "design-agent"
 category = "general"
 tags = ["design", "agent"]
-path = "modules/extra/commands/design-agent"
+path = "modules/extra/commands/design-agent.md"
 description = "Design a new agent persona, skill, or command"
+
+[[commands]]
+id = "deepseek-summary"
+category = "extra"
+tags = ["extra"]
+path = "modules/extra/commands/deepseek-summary.md"
+description = "Summarize the current conversation in structured Chinese Markdown."
+
+[[skills]]
+id = "book-to-skill"
+category = "extra"
+tags = ["extra"]
+path = "modules/extra/skills/book-to-skill"
+description = "Converts books and documents (PDF, EPUB, DOCX, HTML, Markdown, plain text, RTF, MOBI/AZW with Calibre) into structured agent skills, extracting frameworks, mental models, principles, techniques, and anti-patterns"
+
+[[skills]]
+id = "teachme"
+category = "extra"
+tags = ["extra"]
+path = "modules/extra/skills/teachme"
+description = "创建学习工作区，生成参考资料、示例、练习、笔记与进度记录。"
+
+[[skills]]
+id = "touying-author"
+category = "extra"
+tags = ["extra"]
+path = "modules/extra/skills/touying-author"
+description = "Author, refactor, and troubleshoot Typst slide decks built with Touying"
+
+[[skills]]
+id = "typst-author"
+category = "extra"
+tags = ["extra"]
+path = "modules/extra/skills/typst-author"
+description = "Generate idiomatic Typst (.typ) code, edit and troubleshoot Typst documents and projects, and answer Typst syntax/reference questions"

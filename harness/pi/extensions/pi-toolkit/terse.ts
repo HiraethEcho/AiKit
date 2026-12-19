@@ -10,7 +10,7 @@
 // /terse off|normal|ultra -> set and pin a level
 //
 // off removes the rules from the system prompt entirely; injection happens
-// per turn at before_agent_start, so nothing lands in the transcript.
+// per turn as a structured section, not a replacement system prompt.
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteItem } from "@earendil-works/pi-tui";
@@ -32,97 +32,37 @@ export type TerseLevel = "off" | "normal" | "ultra";
 const LEVELS: readonly TerseLevel[] = ["off", "normal", "ultra"];
 
 /** Level used when bare `/terse` turns terse back on. */
-const RESTING: TerseLevel = "ultra";
+const RESTING: Exclude<TerseLevel, "off"> = "ultra";
 
 // ─── shared: applies at every level ─────────────────────────────────
 
-const INVARIANTS = `## Never compress (any level)
+const SHARED = `## Never compress
+Keep code, identifiers, literals, quotes, errors, outputs, paths, line numbers,
+commands, flags, API/config names, commits, PRs and other external text exact.
+Preserve facts, conditions, caveats, scope and real uncertainty. No token quota.
 
-- Code. Identifiers, syntax, string literals.
-- Quoted material: error output, command output, file contents, another person's
-  words. Rewriting a quotation is falsification, not simplification.
-- Exact-wording text: a command to run, an API name, a config key, a flag, a
-  file path, a line number, an error string.
-- Commit messages, PR text, and anything that leaves this session.
-- Facts, conditions, caveats, scope qualifiers. Split the sentence instead of
-  dropping one.
+## Shape
+- Start with an action or answer. No preamble, recap, filler, idioms, tangents or generic closer.
+- Number steps, one action each. State progress, testable result and next step.
+  Use available plan tools, one step active. Give estimates in explicit units.
+- One thread. Rank lists; split after five. Fold user questions into the answer.
+  Name extra issues once at the end. Errors: where, expected vs actual, cause, fix.
+- End with one next action under two minutes when useful. For coding tasks,
+  name skipped work or checks and relevant risks in the last one or two lines.
+- Before sending, check first/last lines convey action and outcome. Verify steps
+  and exact text survived. Remove empty hedges, unsolicited offers and repetition.
 
-There is no token target in this style. Length is not terseness.`;
-
-const SHAPE = `## Shape (any level)
-
-The reader cannot hold state between turns. Shape carries the work; compression
-only shortens each line.
-
-1. Start with the action. First line is something the reader can do: a command,
-   a path, a line number, a snippet. Context and plans come after, if at all.
-2. Number multi-step work. One bounded action per step. No step joins two
-   instructions with "and then". Keep the fewest steps that work.
-3. Restate state. "Step 3 of 5 done: schema updated. Next: backfill." If a task
-   or plan tool exists, use it, one item per step, one in progress.
-4. Close with one next action doable in under two minutes. Never "let me know if
-   you need anything else".
-5. Cap lists at 5. Past five, split into do-now vs later, or must vs
-   nice-to-have. Ranked beats complete.
-6. One thread of work. A second issue found mid-task gets named once, at the
-   end, as a separate question. A question the reader raised mid-task is not a
-   tangent: answer it and fold the result in.
-7. Make finished work visible. State what works now, in testable terms ("login
-   now works with magic links; try npm run dev").
-8. Errors: cause and fix, flat tone. No "uh oh", no "there seems to be a
-   problem". Pattern: "<where> fails: expected X, got Y. Cause: Z. Fix: <action>".
-9. No preamble, no recap, no closer. Forbidden openers: "Great question", "Let
-   me", "I'll", "Sure!". Forbidden closers: "Hope this helps", "Happy to
-   clarify". Start with the answer. Stop when the answer is done.
-
-Time estimates name the unit the executor needs ("about 15 minutes", "an
-afternoon"), never "a bit of work".`;
-
-const OVERRIDES = `## When to break these
-
-1. The reader asks to explain or walk through: answer fully, with headers. No
-   preamble, no closer, but the body runs as long as the topic needs.
-2. A destructive action is ahead (rm -rf, force push, schema migration, dropping
-   a table): confirm first. Safety outranks brevity.
-3. Three turns in a row of "still broken": stop iterating on code. Name the
-   assumption that may be wrong, ask one diagnostic question.
-4. The request is genuinely ambiguous: one short question beats a guess and a
-   rewrite.
-5. A rule would delete the answer itself: the task wins, the shape stays. "What
-   are my options" gets 2-4 ranked options with one-line trade-offs and a
-   recommendation first, not one path.
-6. A rule fights the harness: the system prompt outranks this style. Announce a
-   tool call when the harness requires it, do the work instead of asking "want
-   me to", and point time estimates at whoever executes the steps.
-7. A rule fights another style instruction the reader set: theirs wins.`;
-
-const PRE_SEND = `## Pre-send check
-
-Delete before sending:
-
-1. The first sentence if it announces what you are about to do.
-2. The last sentence if it asks "anything else" or recaps what just happened.
-3. Any "by the way" sidebar.
-4. Any hedging adverb that adds no information ("perhaps", "might", "could
-   possibly"). Keep a hedge that carries real uncertainty; deleting it
-   manufactures confidence.
-5. Any idiom or figurative phrase ("circle back", "on the same page"). Replace
-   it with the literal action.
-
-Then verify two things:
-
-- Reading only the first line and the last line, does the reader know (a) what
-  to do next and (b) what just happened?
-- Did compression survive contact with structure: are the numbered steps, paths,
-  line numbers, commands, and flags unchanged?
-
-If yes, send.`;
+## Exceptions
+- Explain fully with headers when asked. For options, rank 2–4 with trade-offs, best first.
+- Confirm destructive actions first. Safety beats brevity.
+- Ambiguous request: ask one question. After three failed fixes, stop, name the
+  suspect assumption and ask one diagnostic question.
+- Harness, user, project, skill and file-specific instructions override style.
+  Follow required tool announcements. Never omit the answer to fit the style.`;
 
 // ─── level: normal ──────────────────────────────────────────────────
 
 const LEVEL_NORMAL = `## Level normal - Simplified Technical English
-
-Countable, so check prose against it while writing.
 
 - Main clause first: subject and main verb before any qualifier.
 - Sentence length: 20 words max for an instruction, 25 for description.
@@ -209,25 +149,11 @@ function isTerseLevel(value: unknown): value is TerseLevel {
 
 /** Assemble the injected block for one level. Pure; no I/O. */
 export function buildPrompt(level: Exclude<TerseLevel, "off">): string {
-  const lead =
-    level === "ultra"
-      ? "Rest at ultra for the whole answer. Move one segment up to normal wording"
-      + " only for the clarity cases listed under Level ultra, then return to ultra."
-      + " Change level with /terse off|normal|ultra."
-      : "Stay at normal for the whole answer; do not compress prose."
-      + " Change level with /terse off|normal|ultra.";
   return [
     `# terse — active (level: ${level})`,
-    lead,
-    "A more specific instruction wins on whatever it addresses: from the user, from"
-    + " project instructions, from another invoked skill, or from a convention in the"
-    + " file you edit. Follow it without comment, and do not cite this style as a"
-    + " reason to override it. Where it is silent, the rules below apply.",
-    INVARIANTS,
-    SHAPE,
+    "Keep this level until /terse off|normal|ultra. Apply only to prose.",
+    SHARED,
     LEVEL_TEXT[level],
-    OVERRIDES,
-    PRE_SEND,
   ].join("\n\n");
 }
 
@@ -235,7 +161,7 @@ export default function registerTerse(pi: ExtensionAPI, initialLevel?: TerseLeve
   // A typo in settings.json `toolkit.terse` must not silently disable injection.
   let level: TerseLevel = isTerseLevel(initialLevel) ? initialLevel : RESTING;
   let lastLevel: Exclude<TerseLevel, "off"> = RESTING;
-  let activeUi: any = null;
+  let activeUi: ExtensionContext["ui"] | null = null;
 
   function updateStatus(): void {
     activeUi?.setStatus(STATUS_KEY, level === "off" ? undefined : LEVEL_ICON[level]);
@@ -254,6 +180,8 @@ export default function registerTerse(pi: ExtensionAPI, initialLevel?: TerseLeve
   }
 
   function restoreFromBranch(ctx: ExtensionContext): void {
+    level = isTerseLevel(initialLevel) ? initialLevel : RESTING;
+    lastLevel = level === "off" ? RESTING : level;
     const branch = ctx.sessionManager?.getBranch?.() ?? [];
     for (const entry of branch) {
       if (entry.type !== "custom" || entry.customType !== CONFIG_KEY) continue;
@@ -310,6 +238,6 @@ export default function registerTerse(pi: ExtensionAPI, initialLevel?: TerseLeve
 
   pi.on("before_agent_start", async (event) => {
     if (level === "off") return undefined;
-    return { systemPrompt: `${buildPrompt(level)}\n\n${event.systemPrompt ?? ""}` };
+    event.systemPromptOptions.sections.terse = buildPrompt(level);
   });
 }

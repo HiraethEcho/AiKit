@@ -40,7 +40,7 @@ If the file or section is missing, **ask the user** for the dev-server command, 
 
 **Credentials stay in the environment.** The overrides file names environment variables (e.g. `APP_TEST_ADMIN_USER`); the real values live in a gitignored `.env`. Never write passwords into the overrides file or any committed file. This is consistent with the JavaScript Execution Constraints below — credential material is never read from the browser or copied elsewhere.
 
-See [docs/agent-skills-setup.md](../../docs/agent-skills-setup.md) for the file format.
+Use the project’s existing override file format.
 
 ## Setting Up Chrome DevTools MCP
 
@@ -61,15 +61,9 @@ See [docs/agent-skills-setup.md](../../docs/agent-skills-setup.md) for the file 
 
 ### On pi
 
-pi does not natively consume MCP servers. This repo ships a pi extension that bridges `chrome-devtools-mcp` into pi as native tools under the `chrome_devtools__` prefix. Install via symlink (see [docs/pi-setup.md](../../docs/pi-setup.md#optional-pi-extensions)):
-
-```bash
-mkdir -p .pi/extensions
-ln -s /path/to/agent-skills/.pi/extensions/mcp-bridge          .pi/extensions/mcp-bridge
-ln -s /path/to/agent-skills/.pi/extensions/chrome-devtools-mcp .pi/extensions/chrome-devtools-mcp
-```
-
-After install, run `/chrome_devtools-status` inside pi to confirm the bridge connected.
+Pi 1.10 supports MCP directly. Check `pi mcp list` for an existing Chrome DevTools server.
+Use the tool names exposed by that server. AiKit does not ship a separate browser bridge.
+Ask before installing a server or changing project settings.
 
 ### Available Tools
 

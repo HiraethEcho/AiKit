@@ -21,7 +21,7 @@ import os
 import pathlib
 import shutil
 import sys
-import tomllib
+import subprocess
 from datetime import datetime
 
 try:
@@ -32,13 +32,11 @@ except ImportError:  # pragma: no cover
 DEPLOY = pathlib.Path(__file__).resolve().parent
 ROOT = DEPLOY.parent  # repo root
 HOME = pathlib.Path.home()
-import sys
-sys.path.insert(0, str(ROOT))
 from gen import (
     load_manifest, load_presets, load_agents,
-    expand_preset, _resolve_ref, expand_presets_by_id,
-    mcp_json_data, render_pi_settings, build_data,
-    _load_toml, AGENTS_TOML, gen_lua, gen,
+    expand_preset, expand_presets_by_id,
+    mcp_json_data, render_pi_settings, _atomic_write,
+    _load_toml, AGENTS_TOML, gen,
 )
 SECTIONS = ("skills", "agents", "commands", "mcp")
 TARGET_DIRS = {
@@ -47,20 +45,6 @@ TARGET_DIRS = {
     "commands": ".agents/commands",
     "mcp": ".agents/mcp",
 }
-
-
-# ---------------------------------------------------------------- toml utils
-
-
-
-
-
-
-
-
-
-
-
 
 
 # ---------------------------------------------------------------- planning
@@ -93,7 +77,7 @@ def plan_entry(resource: dict, target_root: pathlib.Path) -> dict:
 # ---------------------------------------------------------------- actions
 
 def backup_path(p: pathlib.Path) -> pathlib.Path:
-    ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+    ts = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     return p.with_name(p.name + f".bak-{ts}")
 
 
@@ -121,37 +105,6 @@ def apply_link(entry: dict, ask=None) -> str:
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.symlink_to(src)
     return "ok"
-
-
-# ---------------------------------------------------------------- lua gen
-
-
-
-
-
-
-
-def _atomic_write(path: pathlib.Path, text: str):
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
-
-
-
-
-
-
-# minimal YAML emitter (zero-dep, only for generated sidecar files)
-
-
-
-
-
-
-
-
-
-
 
 
 # ---------------------------------------------------------------- commands
@@ -186,40 +139,52 @@ def cmd_doctor():
             p = ROOT / e["path"]
             if not p.exists():
                 errs.append(f"missing path: {e['path']} ({e['_qual_id']})")
+    presets = []
     try:
         presets = load_presets()
+        seen = set()
         for pre in presets:
+            if pre["_id"] in seen:
+                errs.append(f"duplicate preset: {pre['_id']}")
+            seen.add(pre["_id"])
+            for kit in pre.get("kits", []):
+                if not any(e["_kit"] == kit for sec in SECTIONS for e in manifest[sec]):
+                    errs.append(f"unknown kit: {kit}")
             selected = expand_preset(pre, manifest)
             print(f"[OK] preset {pre.get('_id')}: {len(selected)} resources")
-            for sec in SECTIONS:
-                for ref in pre.get(sec, []):
-                    if not _resolve_ref(ref, manifest, sec, pre.get("_kit")):
-                        errs.append(f"preset {pre.get('_id')}: bad ref {sec}:{ref}")
+            validate_selection(selected, ROOT)
     except Exception as exc:
         errs.append(f"preset.toml: {exc}")
     if AGENTS_TOML.exists():
         try:
             agents = _load_toml(AGENTS_TOML)
-            print("[OK] agents/agents.toml parses")
+            print("[OK] harness/agents.toml parses")
             pi = agents.get("pi", {})
+            for group in (agents.get("agents", {}), pi.get("skills", {})):
+                for pid in group.get("presets", []):
+                    if not any(p["_id"] == pid for p in presets):
+                        errs.append(f"unknown default preset: {pid}")
+            for directory in pi.get("commands", {}).get("dirs", []):
+                if not (ROOT / directory).is_dir():
+                    errs.append(f"missing prompt directory: {directory}")
             tpl = ROOT / pi.get("template", "")
             if pi and not tpl.exists():
                 errs.append(f"pi template missing: {tpl}")
             for p in pi.get("packages", []):
-                if p.get("type") not in ("local", "npm"):
+                if p.get("type") not in ("local", "npm", "git"):
                     errs.append(f"pi package bad type: {p.get('type')!r}")
                 if p.get("type") == "local" and "path" in p and not (ROOT / p["path"]).exists():
                     errs.append(f"pi package path missing: {p['path']}")
         except Exception as exc:
-            errs.append(f"agents/agents.toml: {exc}")
+            errs.append(f"harness/agents.toml: {exc}")
     else:
-        warn.append("agents/agents.toml missing")
+        warn.append("harness/agents.toml missing")
     root_preset = DEPLOY / "preset.toml"
     if root_preset.exists():
         root_data = _load_toml(root_preset)
         for inc in root_data.get("includes", []):
             if not (ROOT / inc).exists():
-                warn.append(f"preset include missing: {inc}")
+                errs.append(f"preset include missing: {inc}")
     for w in warn:
         print(f"[WARN] {w}")
     if errs:
@@ -237,7 +202,7 @@ def cmd_scan(write=False):
     """Discover resources from real subdirs (name-only) and diff against manifest."""
     IGNORE = {".git", "node_modules", "__pycache__", ".opencode", "templates"}
     root_data = _load_toml(DEPLOY / "manifest.toml")
-    kit_dirs = [inc.split("/")[0] for inc in root_data.get("includes", [])]
+    kit_dirs = [str(pathlib.Path(inc).parent) for inc in root_data.get("includes", [])]
     owners = {kd: ROOT / kd / "manifest.toml" for kd in kit_dirs}
 
     discovered = []  # (sec, name, path_str, owner_dir)
@@ -250,8 +215,12 @@ def cmd_scan(write=False):
             for item in sorted(base.iterdir()):
                 if item.name.startswith(".") or item.name in IGNORE:
                     continue
+                if sec == "skills" and not item.is_dir():
+                    continue
+                if sec in ("commands", "agents") and item.suffix != ".md":
+                    continue
                 path_str = str(item.relative_to(ROOT))
-                discovered.append((sec, item.name, path_str, d))
+                discovered.append((sec, item.stem if item.is_file() else item.name, path_str, d))
 
     manifest = load_manifest()
     manifest_paths = {e["path"] for sec in SECTIONS for e in manifest[sec]}
@@ -287,8 +256,8 @@ def cmd_scan(write=False):
         with mp.open("a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
         print(f"\nwrote {len(items)} stub(s) to {mp}")
-    gen_lua()
-    print("gen-lua: regenerated lua files")
+    if added:
+        print("Run python3 deploy/gen.py --force to refresh all exports.")
     return 0
 
 
@@ -481,15 +450,81 @@ def _label(e):
     return f"{e['_qual_id']}  cat={e.get('category','')}  tags={tags}  {e.get('description','')}"
 
 
+def validate_selection(resources, root):
+    destinations = {}
+    for e in resources:
+        source = (ROOT / e["path"]).resolve()
+        if not source.is_relative_to(ROOT) or not source.exists():
+            raise ValueError(f"invalid resource: {e['_qual_id']}")
+        dst = target_for(e, root)
+        if dst in destinations and destinations[dst] != source:
+            raise ValueError(f"conflicting resources for {dst.name}: {destinations[dst]} vs {source}")
+        destinations[dst] = source
+        validate_target(dst, root)
+
+
+def validate_target(dst, root):
+    if ".." in dst.parts or dst == root or not dst.is_relative_to(root) or not dst.parent.resolve().is_relative_to(root):
+        raise ValueError(f"target escapes deployment root: {dst}")
+    parent = dst.parent
+    while parent != root:
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            raise ValueError(f"invalid deployment directory: {parent}")
+        parent = parent.parent
+
+
+class LineUI:
+    """Legacy numbered menus and optional fzf, sharing the Python planner."""
+    def __init__(self, picker):
+        self.fzf = picker == "fzf" and shutil.which("fzf")
+
+    def pick(self, title, options, preselected=None, header="", entries=None):
+        selected = {i for i, enabled in enumerate(preselected or []) if enabled}
+        rows = [f"{i+1}\t{'+' if i in selected else ' '} {label}" for i, label in enumerate(options)]
+        if self.fzf:
+            proc = subprocess.run([self.fzf, "--multi", "--layout=reverse", "--prompt", title + " (toggle) > "],
+                                  input="\n".join(rows), capture_output=True, text=True)
+            if proc.returncode == 130:
+                return None
+            if proc.returncode not in (0, 1):
+                raise ValueError("fzf failed")
+            changes = [line.split("\t", 1)[0] for line in proc.stdout.splitlines()]
+        else:
+            print(title, *rows, sep="\n")
+            answer = input("Toggle numbers (+ selected), Enter keep, q cancel: ").strip()
+            if answer == "q":
+                return None
+            changes = answer.replace(",", " ").split()
+        for value in changes:
+            index = int(value) - 1
+            if not 0 <= index < len(options):
+                raise ValueError("invalid selection")
+            selected.symmetric_difference_update({index})
+        return sorted(selected)
+
+    def menu(self, title, options):
+        print(title, *(f"{i}. {s}" for i, s in enumerate(options, 1)), sep="\n")
+        choice = input("> ").strip()
+        return int(choice) - 1 if choice.isdecimal() and 1 <= int(choice) <= len(options) else None
+
+    def input(self, title, default=""):
+        return input(f"{title} [{default}]: ") or default
+
+    def confirm(self, prompt):
+        return input(prompt + " [y/N] ").lower() == "y"
+
+    msg = staticmethod(print)
+
+
 def run_tui(stdscr, args):
-    ui = TUI(stdscr)
+    ui = TUI(stdscr) if stdscr is not None else LineUI(args.picker)
     manifest = load_manifest()
     presets = load_presets()
 
     # target
     if args.global_:
         mode = "global"
-        target_root = HOME
+        target_root = HOME.resolve()
     elif args.project:
         mode = "project"
         target_root = pathlib.Path(args.project).expanduser().resolve()
@@ -502,7 +537,7 @@ def run_tui(stdscr, args):
             return 0
         mode = "global" if idx == 1 else "project"
         if mode == "global":
-            target_root = HOME
+            target_root = HOME.resolve()
         else:
             default = str(pathlib.Path.cwd())
             path_str = ui.input("Project path (dir, ~ and . ok)", default=default)
@@ -542,6 +577,7 @@ def run_tui(stdscr, args):
         ui.msg("nothing selected")
         return 0
 
+    validate_selection(selected_entries, target_root)
     # review — ENTER deploy
     lines = ["Review plan (ENTER to deploy, q quit):", ""]
     for e in selected_entries:
@@ -549,7 +585,11 @@ def run_tui(stdscr, args):
         src = ROOT / e["path"]
         status = "OK" if src.exists() else "MISSING SOURCE"
         lines.append(f"  {status:14s} {e['_qual_id']:32s} -> {dst}")
-    while True:
+    if stdscr is None:
+        print(*lines[1:], sep="\n")
+        if args.dry_run or not ui.confirm("Deploy?"):
+            return 0
+    while stdscr is not None:
         ui.scr.erase()
         for i, line in enumerate(lines):
             if i < ui.h - 2:
@@ -562,9 +602,11 @@ def run_tui(stdscr, args):
         if k in (10, 13, curses.KEY_ENTER):
             break
 
+    if args.dry_run:
+        return 0
     # deploy
     results = []
-    conflict_choice = None
+    conflict_choice = "backup" if args.yolo else None
 
     def ask_conflict(dst, src, confirm_dir=False):
         nonlocal conflict_choice
@@ -587,6 +629,10 @@ def run_tui(stdscr, args):
         st = apply_link(entry, ask=ask_conflict)
         results.append((e, st))
 
+    if stdscr is None:
+        for e, st in results:
+            print(f"  [{st:8s}] {e['_qual_id']}")
+        return int(any(st == "error" for _, st in results))
     ui.scr.erase()
     ui.scr.addstr(0, 0, "Deploy done:", curses.A_BOLD)
     y = 2
@@ -603,95 +649,109 @@ def run_tui(stdscr, args):
 
 # ---------------------------------------------------------------- agents render
 
-
-
-
-
-
-
-
-
 def _target_root(args) -> pathlib.Path | None:
     if args.project:
         return pathlib.Path(args.project).expanduser().resolve()
     if args.global_:
-        return HOME
+        return HOME.resolve()
     return None
 
 
+def plan_config(path, data, root):
+    validate_target(path, root)
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError(f"refusing non-file configuration: {path}")
+    if path.exists():
+        existing = json.loads(path.read_text())
+        if not isinstance(existing, dict):
+            raise ValueError(f"expected a JSON object: {path}")
+        if "mcpServers" in data:
+            data = {"mcpServers": {**existing.get("mcpServers", {}), **data["mcpServers"]}}
+        data = {**existing, **data}
+        if data == existing:
+            return None
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def cmd_agents(args):
-    agents_cfg = load_agents()
-    pi_data = render_pi_settings()
-    mcp_data = mcp_json_data(agents_cfg)
-    target_root = _target_root(args)
-
-    manifest = load_manifest()
-    presets = load_presets()
-    resources = expand_presets_by_id((agents_cfg.get("agents") or {}).get("presets", []), manifest, presets)
-
-    if target_root is None:
+    cfg = load_agents()
+    ids = args.preset or cfg["agents"]["presets"]
+    resources = expand_presets_by_id(ids, load_manifest(), load_presets())
+    pi_data = render_pi_settings(args.preset)
+    mcp_data = mcp_json_data(cfg)
+    root = _target_root(args)
+    if root is None:
         print("# pi settings preview")
         print(json.dumps(pi_data, indent=2, ensure_ascii=False))
         print("# mcp.json preview")
         print(json.dumps(mcp_data, indent=2, ensure_ascii=False))
-        print("# .agents phase1 plan")
-        if resources:
-            print("  " + "\n  ".join(e["_qual_id"] for e in resources))
-        else:
-            print("  (no [agents].presets)")
-        print("# use --project PATH or --global to write")
+        print("# resource links:", ", ".join(e["_qual_id"] for e in resources))
+        print("# preview only; choose --project PATH or --global")
         return 0
 
-    # phase 1: symlink resources → <target>/.agents/
-    for e in resources:
-        entry = plan_entry(e, target_root)
-        st = apply_link(entry, ask=lambda dst, src, confirm_dir=False: "backup")
-        print(f"  [{st:9s}] {entry['id']}")
-
-    # mcp.json → <target>/.agents/mcp.json
+    if not root.is_dir():
+        raise ValueError(f"not a directory: {root}")
+    validate_selection(resources, root)
+    links = [plan_entry(e, root) for e in resources]
+    pi_target = cfg["pi"]["global_target" if args.global_ else "project_target"]
+    configs = {root / pi_target: pi_data}
     if mcp_data["mcpServers"]:
-        mcp_target = target_root / ".agents" / "mcp.json"
-        mcp_target.parent.mkdir(parents=True, exist_ok=True)
-        if mcp_target.exists():
-            shutil.copy2(mcp_target, mcp_target.with_suffix(".json.bak"))
-        _atomic_write(mcp_target, json.dumps(mcp_data, indent=2, ensure_ascii=False) + "\n")
-        print(f"  wrote {mcp_target}")
-
-    # phase 2: pi settings → <target>/.pi/
-    pi = agents_cfg.get("pi", {})
-    rel = pi["global_target"] if args.global_ else pi["project_target"]
-    target = target_root / rel
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists():
-        shutil.copy2(target, target.with_suffix(target.suffix + ".bak"))
-    _atomic_write(target, json.dumps(pi_data, indent=2, ensure_ascii=False) + "\n")
-    print(f"  wrote {target}")
+        configs[root / ".agents/mcp.json"] = mcp_data
+    # Preflight every target before the first change. No existing config values in logs.
+    plans = {path: plan_config(path, data, root) for path, data in configs.items()}
+    for entry in links:
+        status = entry["status"] if args.dry_run else apply_link(entry, ask=lambda *_: "backup")
+        print(f"  [{status:9s}] {entry['id']} -> {entry['dst']}")
+    for path, body in plans.items():
+        action = "unchanged" if body is None else "backup + update" if path.exists() else "create"
+        print(f"  [{action}] {path}")
+        if body is not None and not args.dry_run:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists():
+                _atomic_write(backup_path(path), path.read_text(), private=True)
+            _atomic_write(path, body, private=True)
+    if args.dry_run:
+        print("Dry run: no files written.")
     return 0
 
 
 # ---------------------------------------------------------------- main
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description="AiKit deploy")
-    ap.add_argument("command", nargs="?", default=None)
-    ap.add_argument("--project", help="target project path")
-    ap.add_argument("--global", dest="global_", action="store_true", help="target global home")
+    ap.add_argument("command", nargs="?", choices=["list", "scan", "doctor", "agents", "deploy", "gen", "gen-lua", "tui"])
+    ap.add_argument("--picker", choices=["curses", "line", "fzf"], default="curses")
+    targets = ap.add_mutually_exclusive_group()
+    targets.add_argument("--project", help="existing target project directory")
+    targets.add_argument("--global", dest="global_", action="store_true", help="target global home")
+    ap.add_argument("--preset", action="append", help="select preset (repeatable)")
+    ap.add_argument("--dry-run", action="store_true", help="preview only")
+    ap.add_argument("--yolo", action="store_true", help="TUI: back up conflicts after review")
+    ap.add_argument("--force", action="store_true", help="gen: refresh existing exports")
+    ap.add_argument("--backup", action="store_true", help="gen: back up changed exports")
     ap.add_argument("--cat", action="append", help="filter by category (repeatable)")
     ap.add_argument("--tag", action="append", help="filter by tag (repeatable)")
     ap.add_argument("--write", action="store_true", help="scan: append stub entries for discovered paths")
     ap.add_argument("--format", choices=["lua", "json", "yaml", "all"], default="all",
                     help="gen output format (default: all)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
+    if args.dry_run and args.command in ("gen", "gen-lua", "scan"):
+        ap.error("--dry-run applies to deployment only")
+    if args.command in ("gen", "gen-lua"):
+        gen("lua" if args.command == "gen-lua" else args.format, args.force, args.backup)
+        return 0
     if args.command == "list":
         return cmd_list(cats=args.cat, tags=args.tag)
     if args.command == "doctor":
         return cmd_doctor()
     if args.command == "scan":
         return cmd_scan(write=args.write)
-    if args.command == "agents":
+    if args.command in ("agents", "deploy"):
         return cmd_agents(args)
 
+    if args.picker != "curses":
+        return run_tui(None, args)
     if curses is None:
         print("curses not available")
         return 1
@@ -699,4 +759,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except EOFError:
+        sys.exit("cancelled: input closed")
+    except (ValueError, OSError, KeyError) as exc:
+        sys.exit(f"deployment failed: {exc}")
